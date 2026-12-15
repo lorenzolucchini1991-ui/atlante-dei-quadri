@@ -31,17 +31,28 @@ nav{display:flex;gap:4px;max-width:1240px;margin:16px auto 0;overflow-x:auto}
 nav a{flex:none;color:#d8e0dc;text-decoration:none;padding:12px 16px;border-radius:8px 8px 0 0;font-weight:500}
 nav a[aria-current]{background:var(--bg);color:var(--ink)}
 nav a:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--gilt);outline-offset:2px}
-main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 64px}
+main{max-width:1400px;margin:0 auto;padding:24px max(5vw,16px) 64px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;align-items:center}
 .chips span{color:var(--mute);font-size:14px;margin-right:4px}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
 .chip[aria-pressed=true]{background:var(--wall);border-color:var(--wall);color:#fff}
 button.b{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;min-height:48px;cursor:pointer;background:var(--wall);color:#fff}
 button.b.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.room{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0;background:var(--wall);border-radius:14px;overflow:hidden}
+.room{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:0;background:var(--wall);border-radius:14px;overflow:hidden}
 .hang{display:grid;place-items:center;padding:clamp(20px,4vw,48px);min-height:420px;background:radial-gradient(ellipse at 50% 0%,var(--wall2),var(--wall) 70%)}
-.frame{max-width:100%;background:#2a2116;padding:8px;border-radius:2px;box-shadow:0 1px 0 #6d5530 inset,0 18px 40px rgba(0,0,0,.45);animation:in .3s ease}
-.frame img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
+.frame{position:relative;max-width:100%;cursor:zoom-in;background:#2a2116;padding:8px;border-radius:2px;box-shadow:0 1px 0 #6d5530 inset,0 18px 40px rgba(0,0,0,.45);animation:in .3s ease}
+.frame img{display:block;max-width:100%;max-height:74vh;width:auto;height:auto}
+.zb{position:absolute;right:14px;bottom:14px;font:inherit;font-size:14px;font-weight:600;border:0;border-radius:999px;padding:10px 14px;min-height:44px;background:rgba(20,30,27,.82);color:#fff;cursor:pointer;display:flex;gap:6px;align-items:center}
+.zb svg{width:18px;height:18px}
+#zv{position:fixed;inset:0;z-index:50;background:#0b0f0e;display:flex;flex-direction:column}
+#zv .zs{flex:1;overflow:auto;display:grid;place-items:center;cursor:zoom-in;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:contain}
+#zv .zs.on{place-items:start;cursor:grab}
+#zv .zs img{display:block;max-width:100%;max-height:100%;margin:auto;user-select:none;-webkit-user-drag:none}
+#zv .zs.on img{max-width:none;max-height:none}
+#zv .zt{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;color:#d9dfdb;font-size:14px;flex-wrap:wrap}
+#zv .zt b{color:#fff;font-weight:600}
+#zv .zt button{font:inherit;font-weight:600;border:1px solid #3c4a46;background:#18201e;color:#fff;border-radius:10px;min-height:44px;min-width:44px;padding:8px 14px;cursor:pointer}
+#zv .zt .g{display:flex;gap:8px}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.frame{animation:none}}
 .noimg{color:#e9e4d8;text-align:center;max-width:32ch}
@@ -133,6 +144,7 @@ a{color:var(--gilt)}
  <p class="small">Immagini da Wikipedia/Wikimedia Commons (pubblico dominio). Per le opere senza immagine (Picasso è ancora sotto diritto d'autore) c'è il link a Wikipedia. I progressi restano salvati in questo browser.</p>
 </main>
 <dialog id="dlg"></dialog>
+<div id="zv" hidden><div class="zt"><span class="stat" id="zhint" style="color:#9fb0aa">Tocca il quadro per ingrandire, poi trascina per spostarti</span><span class="g"><button id="zout" aria-label="Riduci">−</button><button id="zin" aria-label="Ingrandisci">+</button><button id="zx">Chiudi</button></span></div><div class="zs" id="zs"><img id="zimg" alt=""></div></div>
 <script>
 {
 const ART=__DATA__;
@@ -147,7 +159,8 @@ const pool=()=>ART.filter(a=>!S.filt.length||S.filt.includes(a.p));
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const wiki=a=>'https://it.wikipedia.org/wiki/Special:Search?search='+encodeURIComponent(a.t+' '+a.a);
-const pic=a=>a.img?`<div class="frame"><img src="img/${esc(a.id)}.jpg" alt="${esc(a.t)}, ${esc(a.a)}"></div>`
+const ZI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg>';
+const pic=a=>a.img?`<div class="frame" data-z="${esc(a.id)}"><img src="img/${esc(a.id)}.jpg" alt="${esc(a.t)}, ${esc(a.a)}"><button class="zb" aria-label="Ingrandisci il quadro">${ZI}Ingrandisci</button></div>`
  :`<div class="noimg"><div class="ttl">«${esc(a.t)}»</div><p>${a.c?'Opera ancora sotto diritto d\u2019autore':'Immagine non ancora inclusa'}: guardala su <a href="${wiki(a)}">Wikipedia</a> e poi rispondi.</p></div>`;
 const meta=a=>`<dl class="meta"><dt>Anno</dt><dd>${esc(a.y)}</dd><dt>Periodo</dt><dd>${esc(a.p)}</dd><dt>Dove</dt><dd>${esc(a.m)}</dd></dl>`;
 const labelFull=a=>`<h2>${esc(a.t)}</h2><div class="who">${esc(a.a)}</div>${meta(a)}<p class="note">${esc(a.n)}</p><a href="${wiki(a)}">Approfondisci su Wikipedia</a>`;
@@ -331,6 +344,34 @@ function sGrade(g){const it=SS.q[SS.i],id=it.a.id,b=S.box[id]??0;
  const nb=g===2?Math.min(5,b+1):g===1?Math.max(1,b):0;S.box[id]=nb;S.due[id]=Date.now()+(g===0?60e3:IV[nb]*DAY);save();
  if(g===0&&!SS.again.has(id)){SS.again.add(id);SS.q.push({k:'r',a:it.a,t:1})}
  SS.shown=false;SS.i++;vOggi()}
+
+
+/* zoom viewer */
+const zv=document.getElementById('zv'),zs=document.getElementById('zs'),zimg=document.getElementById('zimg');
+let zl=1,zArt=null;
+function zApply(cx,cy){const r=zs.getBoundingClientRect(),nw=zimg.naturalWidth||1,nh=zimg.naturalHeight||1;
+ const fit=Math.min(r.width/nw,r.height/nh);
+ if(zl<=1){zs.classList.remove('on');zimg.style.width=zimg.style.height='';return}
+ const fx=cx==null?0.5:(cx-zimg.getBoundingClientRect().left)/zimg.getBoundingClientRect().width,fy=cy==null?0.5:(cy-zimg.getBoundingClientRect().top)/zimg.getBoundingClientRect().height;
+ zs.classList.add('on');const w=nw*fit*zl,h=nh*fit*zl;zimg.style.width=w+'px';zimg.style.height=h+'px';
+ zs.scrollLeft=Math.max(0,fx*w-r.width/2);zs.scrollTop=Math.max(0,fy*h-r.height/2)}
+function openZoom(id){const a=ART.find(x=>x.id===id);if(!a)return;zArt=a;zl=1;
+ 
+ zimg.src=`img/${a.id}.jpg`;zimg.alt='Quadro ingrandito';zApply();
+ if(a.hd){const hi=new Image();hi.onload=()=>{if(zArt===a){zimg.src=hi.src;zApply()}};hi.src=`img/hd/${a.id}.jpg`}
+ zv.hidden=false;document.body.style.overflow='hidden';document.getElementById('zx').focus()}
+function closeZoom(){zv.hidden=true;zArt=null;document.body.style.overflow=''}
+let zd=null;
+zs.addEventListener('pointerdown',e=>{zd={x:e.clientX,y:e.clientY,sl:zs.scrollLeft,st:zs.scrollTop,moved:false,mouse:e.pointerType==='mouse'};});
+zs.addEventListener('pointermove',e=>{if(!zd)return;const dx=e.clientX-zd.x,dy=e.clientY-zd.y;if(Math.abs(dx)+Math.abs(dy)>6)zd.moved=true;
+ if(zd.mouse&&zl>1){zs.scrollLeft=zd.sl-dx;zs.scrollTop=zd.st-dy}});
+zs.addEventListener('pointerup',e=>{if(zd&&!zd.moved&&e.target===zimg){zl=zl>1?1:2.5;zApply(e.clientX,e.clientY)}zd=null});
+document.getElementById('zin').onclick=()=>{zl=Math.min(6,zl<1.5?2:zl+1);zApply()};
+document.getElementById('zout').onclick=()=>{zl=Math.max(1,zl-1);zApply()};
+document.getElementById('zx').onclick=closeZoom;
+addEventListener('resize',()=>{if(!zv.hidden)zApply()});
+document.addEventListener('click',e=>{const f=e.target.closest('.frame[data-z]');if(f&&!e.target.closest('#zv')){e.stopPropagation();if(dlg.open)dlg.close();openZoom(f.dataset.z)}},true);
+addEventListener('keydown',e=>{if(zv.hidden)return;if(e.key==='Escape'){e.preventDefault();closeZoom()}else if(e.key==='+'||e.key==='='){zl=Math.min(6,zl+1);zApply()}else if(e.key==='-'){zl=Math.max(1,zl-1);zApply()}e.stopImmediatePropagation()},true);
 
 /* gallery */
 const lvC=b=>b==null?'var(--line)':b>=3?'var(--ok)':'var(--gilt)';
