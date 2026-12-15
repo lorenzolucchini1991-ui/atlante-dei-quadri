@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlante dei quadri</title>
+<meta name="claude:search" content="Un'app per studiare i quadri più famosi della storia dell'arte, da Giotto a Mondrian, per riconoscerli alle mostre. Si studia con flashcard a ripetizione dilazionata, si gioca a un quiz a scelta multipla su artista, titolo e periodo, e si sfoglia una galleria ordinata per periodo. Sembra una sala di museo con cartellini bianchi su una parete verde scuro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet and attentive, like walking a museum room with a good guide.
+   IDEA: a gallery wall: the painting hangs on a deep green wall, its white wall label (cartellino) beside it.
+   PICTURE: the painting itself, large, in a thin frame with a shadow; the label reveals on demand.
+   COLOUR and TYPE: museum green wall #1d3b35, paper white labels, one gilt accent #b8862f; Cormorant Garamond titles, Work Sans text.
+   LAYOUT: modest header with tabs; working area first (painting + label side by side, stacked on phones). */
+:root{color-scheme:light dark;
+--wall:light-dark(#1d3b35,#0f1f1c);--wall2:light-dark(#24473f,#152a26);
+--bg:light-dark(#f4f2ee,#121614);--card:light-dark(#ffffff,#1b201e);--ink:light-dark(#1a1c1b,#ece9e2);
+--mute:light-dark(#5d625f,#a3a8a4);--line:light-dark(#dcd8d0,#2d3431);--gilt:light-dark(#9a6d1f,#d6a44c);
+--ok:light-dark(#2f6b45,#7cc596);--bad:light-dark(#a3342b,#e48a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.ttl{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+header{background:var(--wall);color:#f3efe6;padding:20px max(5vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(30px,4vw,44px)}
+header p{margin:0;color:#c9d3ce;font-size:15px}
+nav{display:flex;gap:4px;max-width:1240px;margin:16px auto 0;overflow-x:auto}
+nav a{flex:none;color:#d8e0dc;text-decoration:none;padding:12px 16px;border-radius:8px 8px 0 0;font-weight:500}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--gilt);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 64px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;align-items:center}
+.chips span{color:var(--mute);font-size:14px;margin-right:4px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--wall);border-color:var(--wall);color:#fff}
+button.b{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;min-height:48px;cursor:pointer;background:var(--wall);color:#fff}
+button.b.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.room{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0;background:var(--wall);border-radius:14px;overflow:hidden}
+.hang{display:grid;place-items:center;padding:clamp(20px,4vw,48px);min-height:420px;background:radial-gradient(ellipse at 50% 0%,var(--wall2),var(--wall) 70%)}
+.frame{max-width:100%;background:#2a2116;padding:8px;border-radius:2px;box-shadow:0 1px 0 #6d5530 inset,0 18px 40px rgba(0,0,0,.45);animation:in .3s ease}
+.frame img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.frame{animation:none}}
+.noimg{color:#e9e4d8;text-align:center;max-width:32ch}
+.noimg .ttl{font-size:34px;margin-bottom:10px}
+.label{background:var(--card);margin:clamp(16px,3vw,36px);margin-left:0;border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.label .q{font-size:15px;color:var(--mute)}
+.label h2{font-size:clamp(28px,3vw,38px)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin:0}
+.meta dt{color:var(--mute)}.meta dd{margin:0}
+.who{font-size:19px;font-weight:600}
+.note{border-top:1px solid var(--line);padding-top:12px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.row .b{flex:1 1 120px}
+.stat{font-size:14px;color:var(--mute)}
+.opts{display:grid;gap:8px}
+.opt{font:inherit;text-align:left;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:48px}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.score{display:flex;gap:18px;font-size:15px}.score b{font-size:22px;font-family:"Cormorant Garamond",serif}
+.grp{margin:28px 0 12px;font-size:30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.tile{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;border-radius:8px}
+.tile .th{aspect-ratio:4/3;background:var(--wall);border-radius:6px;display:grid;place-items:center;overflow:hidden}
+.tile img{width:100%;height:100%;object-fit:cover}
+.tile .th em{color:#dde4e0;font-size:13px;padding:10px;text-align:center}
+.tile b{font-weight:600;line-height:1.25}.tile small{color:var(--mute)}
+.lv{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--line);vertical-align:middle}
+.prog{display:grid;gap:14px;max-width:760px}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.pl{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-bottom:6px}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin:8px 0 20px}
+.big{font-family:"Cormorant Garamond",serif;font-size:clamp(40px,6vw,64px);line-height:1}
+dialog{border:0;border-radius:14px;padding:0;max-width:min(920px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,20,18,.7)}
+.dlg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.dlg .hang{min-height:300px}
+.dlg .label{box-shadow:none;margin:0}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:22px;cursor:pointer}
+a{color:var(--gilt)}
+.empty{padding:40px;text-align:center;color:#e7e2d6}
+.how{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:16px}.how summary{cursor:pointer;font-weight:600;min-height:28px}.how ol{margin:10px 0 4px;padding-left:20px;display:grid;gap:6px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.pick select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:48px;flex:1 1 260px;max-width:520px}
+.steps{display:flex;gap:6px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.ok{background:var(--ok)}.steps i.no{background:var(--bad)}.steps i.now{background:var(--gilt)}
+.card{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.card li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.card .m{font-weight:700;font-size:18px;line-height:1.3}.card .ok{color:var(--ok)}.card .no{color:var(--bad)}
+.card small{grid-column:2;color:var(--mute);font-size:14px}
+.voto{font-family:"Cormorant Garamond",serif;font-size:56px;line-height:1}
+.today{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0;background:var(--wall);border-radius:14px;overflow:hidden;color:#f1ede4}
+.today .l{padding:clamp(24px,4vw,48px);display:flex;flex-direction:column;gap:18px}
+.today h2{font-size:clamp(32px,4vw,48px)}
+.today p{margin:0;color:#cfd8d3}
+.mins{display:flex;gap:8px;flex-wrap:wrap}.mins .chip{background:transparent;color:#f1ede4;border-color:#5f7d75}.mins .chip[aria-pressed=true]{background:#f1ede4;color:#1d3b35;border-color:#f1ede4}
+.go{font:inherit;font-weight:600;font-size:18px;border:0;border-radius:12px;padding:16px 24px;min-height:56px;cursor:pointer;background:var(--gilt);color:#fff;align-self:flex-start}
+.plan{list-style:none;margin:0;padding:0;display:grid;gap:6px;color:#e6e1d6}.plan b{color:#fff}
+.wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:clamp(20px,3vw,36px);align-content:center;background:radial-gradient(ellipse at 50% 0%,var(--wall2),var(--wall) 70%)}
+.wall img{width:100%;aspect-ratio:1;object-fit:cover;border:5px solid #2a2116;box-shadow:0 8px 18px rgba(0,0,0,.4)}
+.cal{display:flex;gap:6px;flex-wrap:wrap}.cal span{width:34px;text-align:center;font-size:12px;color:#cfd8d3}.cal i{display:block;width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.08);margin-bottom:4px}.cal i.on{background:var(--gilt)}.cal i.td{outline:2px solid #f1ede4}
+.sbar{height:8px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}.sbar i{display:block;height:100%;background:var(--gilt)}
+.shead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px;font-size:15px;color:var(--mute)}
+.shead .sbar{flex:1;background:var(--line)}
+@media(max-width:760px){.today{grid-template-columns:1fr}.wall{order:-1;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px}}
+.small{font-size:13px;color:var(--mute);margin-top:28px}
+@media(max-width:760px){.chips span{flex:none}.wall img:nth-child(n+4){display:none}.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px)}.chip{flex:none}.room,.dlg{grid-template-columns:1fr}.label{margin:0 12px 12px}.hang{min-height:300px}.frame img{max-height:48vh}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><h1>Atlante dei quadri</h1><p>71 capolavori, da Giotto a Picasso: impara a riconoscerli prima della prossima mostra.</p></div>
+ <nav id="nav"><a href="#oggi">Oggi</a><a href="#studia">Studio libero</a><a href="#quiz">Quiz</a><a href="#interrogazione">Interrogazione</a><a href="#galleria">Galleria</a><a href="#progressi">Progressi</a></nav>
+</header>
+<main>
+ <div class="chips" id="chips"></div>
+<section id="v-oggi" hidden></section>
+<section id="v-studia" hidden></section>
+ <section id="v-quiz" hidden></section>
+ <section id="v-interrogazione" hidden></section>
+ <section id="v-galleria" hidden></section>
+ <section id="v-progressi" hidden></section>
+ <details class="how" style="margin-top:24px" id="how"><summary>Come si studia</summary><ol>
+<li><b>Ogni giorno apri «Oggi»</b>, scegli quanti minuti hai e premi Inizia: l'app mette insieme i ripassi in scadenza, qualche opera nuova e un'interrogazione. Lo «Studio libero» serve se vuoi andare avanti per conto tuo.</li>
+<li><b>Prima la conosci.</b> Ogni opera nuova ti viene mostrata con il suo cartellino: la guardi, leggi titolo, autore e la curiosità.</li>
+<li><b>Poi la ritrovi senza nome.</b> Dopo qualche minuto torna nascosta: provi a ricordare, giri il cartellino e dici com'è andata.</li>
+<li><b>Torna quando serve.</b> Se la sapevi, ricompare tra 1, 3, 7, 16 e poi 35 giorni; se non la ricordavi, torna subito. Bastano 10–15 minuti al giorno.</li>
+<li><b>L'interrogazione</b> prende un'opera e ti chiede tutto il cartellino: autore, titolo, anno, periodo, città e curiosità (basta riconoscerla tra quattro, non serve saperla a memoria). Alla fine vedi la pagella e nei Progressi scopri cosa tendi a dimenticare.</li>
+<li><b>Il quiz</b> è un ripasso veloce a scelta multipla: usalo quando hai già visto un po' di opere. Con i filtri studi un periodo alla volta, per esempio prima di una mostra.</li></ol></details>
+ <p class="small">Immagini da Wikipedia/Wikimedia Commons (pubblico dominio). Per le opere senza immagine (Picasso è ancora sotto diritto d'autore) c'è il link a Wikipedia. I progressi restano salvati in questo browser.</p>
+</main>
+<dialog id="dlg"></dialog>
+<script>
+{
+const ART=[{"id": "giotto-compianto", "t": "Compianto sul Cristo morto", "a": "Giotto", "y": "1303–1305", "p": "Medioevo e Gotico", "m": "Cappella degli Scrovegni, Padova", "n": "Gli angeli disperati nel cielo e le figure di spalle: Giotto porta emozione umana e spazio reale dopo secoli di pittura bizantina.", "img": true, "c": false, "l": "Padova, Italia"}, {"id": "lorenzetti-buongoverno", "t": "Allegoria del Buon Governo", "a": "Ambrogio Lorenzetti", "y": "1338–1339", "p": "Medioevo e Gotico", "m": "Palazzo Pubblico, Siena", "n": "Affresco civile, non religioso: mostra la città ben governata, con botteghe, danze e campagne fertili.", "img": true, "c": false, "l": "Siena, Italia"}, {"id": "vaneyck-arnolfini", "t": "I coniugi Arnolfini", "a": "Jan van Eyck", "y": "1434", "p": "Rinascimento", "m": "National Gallery, Londra", "n": "Lo specchio convesso sul fondo riflette la stanza e due testimoni; firma sul muro: «Jan van Eyck fu qui».", "img": true, "c": false, "l": "Londra, Regno Unito"}, {"id": "piero-urbino", "t": "Dittico dei Duchi di Urbino", "a": "Piero della Francesca", "y": "1465–1472", "p": "Rinascimento", "m": "Galleria degli Uffizi, Firenze", "n": "Federico da Montefeltro sempre di profilo sinistro: aveva perso l'occhio destro in un torneo.", "img": true, "c": false, "l": "Firenze, Italia"}, {"id": "mantegna-cristo", "t": "Cristo morto", "a": "Andrea Mantegna", "y": "c. 1480", "p": "Rinascimento", "m": "Pinacoteca di Brera, Milano", "n": "Celebre per lo scorcio estremo: il corpo visto dai piedi, con le proporzioni volutamente corrette.", "img": true, "c": false, "l": "Milano, Italia"}, {"id": "botticelli-primavera", "t": "Primavera", "a": "Sandro Botticelli", "y": "c. 1480", "p": "Rinascimento", "m": "Galleria degli Uffizi, Firenze", "n": "Venere al centro, Zefiro che insegue Clori a destra, le tre Grazie a sinistra: un giardino con centinaia di specie di fiori.", "img": true, "c": false, "l": "Firenze, Italia"}, {"id": "botticelli-venere", "t": "Nascita di Venere", "a": "Sandro Botticelli", "y": "c. 1485", "p": "Rinascimento", "m": "Galleria degli Uffizi, Firenze", "n": "Venere arriva sulla conchiglia spinta dai venti: simbolo della bellezza ideale nella Firenze dei Medici.", "img": true, "c": false, "l": "Firenze, Italia"}, {"id": "leonardo-ermellino", "t": "Dama con l'ermellino", "a": "Leonardo da Vinci", "y": "c. 1490", "p": "Rinascimento", "m": "Museo Czartoryski, Cracovia", "n": "Ritratto di Cecilia Gallerani; la torsione del busto e dello sguardo era una novità assoluta.", "img": true, "c": false, "l": "Cracovia, Polonia"}, {"id": "leonardo-cenacolo", "t": "L'Ultima Cena (Cenacolo)", "a": "Leonardo da Vinci", "y": "1495–1498", "p": "Rinascimento", "m": "Santa Maria delle Grazie, Milano", "n": "Il momento in cui Gesù dice «uno di voi mi tradirà»: gli apostoli reagiscono a gruppi di tre.", "img": true, "c": false, "l": "Milano, Italia"}, {"id": "bosch-delizie", "t": "Il giardino delle delizie", "a": "Hieronymus Bosch", "y": "c. 1500", "p": "Rinascimento", "m": "Museo del Prado, Madrid", "n": "Trittico: Paradiso, un giardino di piaceri, Inferno. Pieno di creature fantastiche.", "img": true, "c": false, "l": "Madrid, Spagna"}, {"id": "durer-autoritratto", "t": "Autoritratto con pelliccia", "a": "Albrecht Dürer", "y": "1500", "p": "Rinascimento", "m": "Alte Pinakothek, Monaco di Baviera", "n": "Frontale e solenne come un Cristo: l'artista rivendica la dignità del proprio mestiere.", "img": true, "c": false, "l": "Monaco di Baviera, Germania"}, {"id": "leonardo-gioconda", "t": "La Gioconda", "a": "Leonardo da Vinci", "y": "1503–1519", "p": "Rinascimento", "m": "Museo del Louvre, Parigi", "n": "Lo sfumato: contorni morbidi senza linee nette, che rendono vivo il sorriso.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "michelangelo-doni", "t": "Tondo Doni", "a": "Michelangelo", "y": "c. 1507", "p": "Rinascimento", "m": "Galleria degli Uffizi, Firenze", "n": "Unico dipinto su tavola sicuro di Michelangelo: figure scultoree e colori accesi.", "img": true, "c": false, "l": "Firenze, Italia"}, {"id": "giorgione-tempesta", "t": "La Tempesta", "a": "Giorgione", "y": "c. 1508", "p": "Rinascimento", "m": "Gallerie dell'Accademia, Venezia", "n": "Il paesaggio con il fulmine diventa protagonista; il soggetto è ancora un mistero.", "img": true, "c": false, "l": "Venezia, Italia"}, {"id": "raffaello-atene", "t": "La Scuola di Atene", "a": "Raffaello", "y": "1509–1511", "p": "Rinascimento", "m": "Musei Vaticani, Roma", "n": "Platone (che indica il cielo) e Aristotele (che indica la terra) al centro; Platone ha il volto di Leonardo.", "img": true, "c": false, "l": "Roma, Italia"}, {"id": "michelangelo-adamo", "t": "La creazione di Adamo", "a": "Michelangelo", "y": "c. 1512", "p": "Rinascimento", "m": "Cappella Sistina, Città del Vaticano", "n": "Le dita che quasi si toccano: parte della volta della Sistina.", "img": true, "c": false, "l": "Città del Vaticano, Vaticano"}, {"id": "raffaello-sistina", "t": "Madonna Sistina", "a": "Raffaello", "y": "1512", "p": "Rinascimento", "m": "Gemäldegalerie Alte Meister, Dresda", "n": "I due angioletti annoiati in basso sono diventati famosissimi da soli.", "img": true, "c": false, "l": "Dresda, Germania"}, {"id": "holbein-ambasciatori", "t": "Gli ambasciatori", "a": "Hans Holbein il Giovane", "y": "1533", "p": "Rinascimento", "m": "National Gallery, Londra", "n": "La macchia obliqua in basso è un teschio in anamorfosi: si vede guardando di lato.", "img": true, "c": false, "l": "Londra, Regno Unito"}, {"id": "tiziano-urbino", "t": "Venere di Urbino", "a": "Tiziano", "y": "1538", "p": "Rinascimento", "m": "Galleria degli Uffizi, Firenze", "n": "Maestro del colore veneziano; la Venere è in una stanza reale, non in un mito.", "img": true, "c": false, "l": "Firenze, Italia"}, {"id": "bruegel-babele", "t": "La Torre di Babele", "a": "Pieter Bruegel il Vecchio", "y": "1563", "p": "Rinascimento", "m": "Kunsthistorisches Museum, Vienna", "n": "Una torre simile al Colosseo, piena di minuscoli operai al lavoro.", "img": true, "c": false, "l": "Vienna, Austria"}, {"id": "bruegel-cacciatori", "t": "Cacciatori nella neve", "a": "Pieter Bruegel il Vecchio", "y": "1565", "p": "Rinascimento", "m": "Kunsthistorisches Museum, Vienna", "n": "Paesaggio invernale visto dall'alto, con i cacciatori stanchi in primo piano.", "img": true, "c": false, "l": "Vienna, Austria"}, {"id": "caravaggio-medusa", "t": "Medusa", "a": "Caravaggio", "y": "c. 1597", "p": "Barocco", "m": "Galleria degli Uffizi, Firenze", "n": "Dipinta su uno scudo da parata convesso; il volto di Medusa sarebbe quello del pittore.", "img": true, "c": false, "l": "Firenze, Italia"}, {"id": "caravaggio-canestra", "t": "Canestra di frutta", "a": "Caravaggio", "y": "c. 1599", "p": "Barocco", "m": "Pinacoteca Ambrosiana, Milano", "n": "Una delle prime nature morte autonome italiane. Caravaggio dipinge la frutta com'è davvero, senza abbellirla: foglie secche e accartocciate, una mela bacata.", "img": true, "c": false, "l": "Milano, Italia"}, {"id": "caravaggio-matteo", "t": "Vocazione di san Matteo", "a": "Caravaggio", "y": "1599–1600", "p": "Barocco", "m": "San Luigi dei Francesi, Roma", "n": "Il fascio di luce che entra con Cristo: il chiaroscuro di Caravaggio.", "img": true, "c": false, "l": "Roma, Italia"}, {"id": "artemisia-giuditta", "t": "Giuditta che decapita Oloferne", "a": "Artemisia Gentileschi", "y": "1612–1613", "p": "Barocco", "m": "Museo di Capodimonte, Napoli", "n": "Violenta e diretta, alla maniera di Caravaggio; Artemisia è tra le prime pittrici celebri. Un'altra versione è agli Uffizi.", "img": true, "c": false, "l": "Napoli, Italia"}, {"id": "rembrandt-ronda", "t": "La ronda di notte", "a": "Rembrandt", "y": "1642", "p": "Barocco", "m": "Rijksmuseum, Amsterdam", "n": "Ritratto di gruppo di una milizia civica, pieno di movimento e luce; in realtà è una scena diurna scurita dalla vernice.", "img": true, "c": false, "l": "Amsterdam, Paesi Bassi"}, {"id": "velazquez-meninas", "t": "Las Meninas", "a": "Diego Velázquez", "y": "1656", "p": "Barocco", "m": "Museo del Prado, Madrid", "n": "Il pittore si ritrae mentre dipinge; i reali appaiono solo nello specchio sul fondo.", "img": true, "c": false, "l": "Madrid, Spagna"}, {"id": "vermeer-lattaia", "t": "La lattaia", "a": "Johannes Vermeer", "y": "c. 1658", "p": "Barocco", "m": "Rijksmuseum, Amsterdam", "n": "Un gesto quotidiano reso eterno dalla luce che entra dalla finestra a sinistra, tipica di Vermeer.", "img": true, "c": false, "l": "Amsterdam, Paesi Bassi"}, {"id": "vermeer-perla", "t": "Ragazza con l'orecchino di perla", "a": "Johannes Vermeer", "y": "c. 1665", "p": "Barocco", "m": "Mauritshuis, L'Aia", "n": "Non un ritratto ma una «tronie», una testa di fantasia con turbante esotico.", "img": true, "c": false, "l": "L'Aia, Paesi Bassi"}, {"id": "fragonard-altalena", "t": "L'altalena", "a": "Jean-Honoré Fragonard", "y": "1767", "p": "Rococò e Neoclassicismo", "m": "Wallace Collection, Londra", "n": "Rococò puro: frivolo, pastello, malizioso (la scarpetta che vola).", "img": true, "c": false, "l": "Londra, Regno Unito"}, {"id": "david-orazi", "t": "Il giuramento degli Orazi", "a": "Jacques-Louis David", "y": "1784", "p": "Rococò e Neoclassicismo", "m": "Museo del Louvre, Parigi", "n": "Manifesto del Neoclassicismo: linee rigide, dovere civico, i tre archi sul fondo.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "goya-3maggio", "t": "Il 3 maggio 1808", "a": "Francisco Goya", "y": "1814", "p": "Romanticismo", "m": "Museo del Prado, Madrid", "n": "Fucilazione dei civili madrileni da parte dei francesi; l'uomo in bianco a braccia aperte come un Cristo.", "img": true, "c": false, "l": "Madrid, Spagna"}, {"id": "ingres-odalisca", "t": "La grande odalisca", "a": "Jean-Auguste-Dominique Ingres", "y": "1814", "p": "Rococò e Neoclassicismo", "m": "Museo del Louvre, Parigi", "n": "La schiena ha qualche vertebra in più: Ingres sacrifica l'anatomia per l'eleganza della linea.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "friedrich-viandante", "t": "Viandante sul mare di nebbia", "a": "Caspar David Friedrich", "y": "c. 1818", "p": "Romanticismo", "m": "Kunsthalle, Amburgo", "n": "L'uomo di spalle davanti all'immensità: il «sublime» romantico.", "img": true, "c": false, "l": "Amburgo, Germania"}, {"id": "gericault-medusa", "t": "La zattera della Medusa", "a": "Théodore Géricault", "y": "1818–1819", "p": "Romanticismo", "m": "Museo del Louvre, Parigi", "n": "Racconta un vero naufragio e uno scandalo politico; composizione a piramide verso la speranza.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "goya-saturno", "t": "Saturno che divora i suoi figli", "a": "Francisco Goya", "y": "1819–1823", "p": "Romanticismo", "m": "Museo del Prado, Madrid", "n": "Una delle «Pitture nere» dipinte da Goya sui muri di casa sua.", "img": true, "c": false, "l": "Madrid, Spagna"}, {"id": "constable-fieno", "t": "Il carro di fieno", "a": "John Constable", "y": "1821", "p": "Romanticismo", "m": "National Gallery, Londra", "n": "La campagna inglese osservata dal vero: nuvole e luce che piacquero molto ai francesi.", "img": true, "c": false, "l": "Londra, Regno Unito"}, {"id": "delacroix-liberta", "t": "La Libertà che guida il popolo", "a": "Eugène Delacroix", "y": "1830", "p": "Romanticismo", "m": "Museo del Louvre, Parigi", "n": "Celebra la rivoluzione di luglio 1830; la Libertà con il tricolore è diventata la Marianne.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "hokusai-onda", "t": "La grande onda di Kanagawa", "a": "Katsushika Hokusai", "y": "c. 1831", "p": "Romanticismo", "m": "Stampa in molte collezioni (es. Metropolitan, New York)", "n": "Xilografia giapponese della serie delle 36 vedute del Fuji: influenzò gli impressionisti.", "img": true, "c": false}, {"id": "turner-temeraire", "t": "La valorosa Téméraire", "a": "J. M. W. Turner", "y": "1839", "p": "Romanticismo", "m": "National Gallery, Londra", "n": "Un vecchio veliero trainato da un rimorchiatore a vapore: tramonto di un'epoca.", "img": true, "c": false, "l": "Londra, Regno Unito"}, {"id": "courbet-ornans", "t": "Un funerale a Ornans", "a": "Gustave Courbet", "y": "1849–1850", "p": "Realismo", "m": "Musée d'Orsay, Parigi", "n": "Gente comune di paese, in scala enorme come una pittura di storia: nasce il Realismo.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "millet-spigolatrici", "t": "Le spigolatrici", "a": "Jean-François Millet", "y": "1857", "p": "Realismo", "m": "Musée d'Orsay, Parigi", "n": "Tre contadine raccolgono le spighe rimaste: dignità del lavoro povero.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "hayez-bacio", "t": "Il bacio", "a": "Francesco Hayez", "y": "1859", "p": "Romanticismo", "m": "Pinacoteca di Brera, Milano", "n": "Simbolo del Risorgimento: i colori degli abiti richiamano Italia e Francia alleate.", "img": true, "c": false, "l": "Milano, Italia"}, {"id": "manet-colazione", "t": "Colazione sull'erba", "a": "Édouard Manet", "y": "1863", "p": "Realismo", "m": "Musée d'Orsay, Parigi", "n": "Rifiutata dal Salon: una donna nuda con uomini vestiti di oggi fece scandalo.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "manet-olympia", "t": "Olympia", "a": "Édouard Manet", "y": "1863", "p": "Realismo", "m": "Musée d'Orsay, Parigi", "n": "Rifà la Venere di Urbino di Tiziano, ma la donna è reale e guarda lo spettatore.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "whistler-madre", "t": "La madre dell'artista", "a": "James McNeill Whistler", "y": "1871", "p": "Realismo", "m": "Musée d'Orsay, Parigi", "n": "Titolo originale «Arrangiamento in grigio e nero n. 1»: per Whistler conta la composizione.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "monet-impressione", "t": "Impressione, levar del sole", "a": "Claude Monet", "y": "1872", "p": "Impressionismo", "m": "Musée Marmottan Monet, Parigi", "n": "Dà il nome all'Impressionismo: un critico lo usò per prendere in giro il gruppo.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "morisot-culla", "t": "La culla", "a": "Berthe Morisot", "y": "1872", "p": "Impressionismo", "m": "Musée d'Orsay, Parigi", "n": "Morisot fu una delle fondatrici del gruppo impressionista; il velo trasparente è un virtuosismo.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "degas-danza", "t": "La lezione di danza", "a": "Edgar Degas", "y": "1873–1876", "p": "Impressionismo", "m": "Musée d'Orsay, Parigi", "n": "Degas ritrae le ballerine dietro le quinte, con tagli quasi fotografici.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "renoir-moulin", "t": "Ballo al Moulin de la Galette", "a": "Pierre-Auguste Renoir", "y": "1876", "p": "Impressionismo", "m": "Musée d'Orsay, Parigi", "n": "Una domenica di festa a Montmartre: macchie di luce che filtrano tra gli alberi.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "renoir-canottieri", "t": "La colazione dei canottieri", "a": "Pierre-Auguste Renoir", "y": "1881", "p": "Impressionismo", "m": "Phillips Collection, Washington", "n": "Amici di Renoir a pranzo sulla Senna; la ragazza con il cagnolino diventerà sua moglie.", "img": true, "c": false, "l": "Washington, Stati Uniti"}, {"id": "bocklin-isola", "t": "L'isola dei morti", "a": "Arnold Böcklin", "y": "1880", "p": "Simbolismo", "m": "Kunstmuseum, Basilea", "n": "Ne esistono cinque versioni: un'isola di cipressi e tombe, atmosfera silenziosa e simbolista.", "img": true, "c": false, "l": "Basilea, Svizzera"}, {"id": "manet-folies", "t": "Il bar delle Folies-Bergère", "a": "Édouard Manet", "y": "1882", "p": "Impressionismo", "m": "Courtauld Gallery, Londra", "n": "Il riflesso nello specchio non torna: la cameriera è sola con i suoi pensieri.", "img": true, "c": false, "l": "Londra, Regno Unito"}, {"id": "seurat-jatte", "t": "Una domenica pomeriggio all'isola della Grande-Jatte", "a": "Georges Seurat", "y": "1884–1886", "p": "Postimpressionismo", "m": "Art Institute of Chicago", "n": "Puntinismo: milioni di puntini di colore puro che si fondono nell'occhio.", "img": true, "c": false, "l": "Chicago, Stati Uniti"}, {"id": "vangogh-patate", "t": "I mangiatori di patate", "a": "Vincent van Gogh", "y": "1885", "p": "Postimpressionismo", "m": "Van Gogh Museum, Amsterdam", "n": "Il periodo olandese, scuro: van Gogh voleva mostrare chi lavora la terra con quelle mani.", "img": true, "c": false, "l": "Amsterdam, Paesi Bassi"}, {"id": "vangogh-girasoli", "t": "I girasoli", "a": "Vincent van Gogh", "y": "1888", "p": "Postimpressionismo", "m": "National Gallery, Londra (una delle versioni)", "n": "Dipinti ad Arles per decorare la camera di Gauguin: quasi solo variazioni di giallo.", "img": true, "c": false, "l": "Londra, Regno Unito"}, {"id": "vangogh-notte", "t": "Notte stellata", "a": "Vincent van Gogh", "y": "1889", "p": "Postimpressionismo", "m": "MoMA, New York", "n": "Dipinta nell'ospedale di Saint-Rémy; il cielo vorticoso e il cipresso come una fiamma.", "img": true, "c": false, "l": "New York, Stati Uniti"}, {"id": "cezanne-carte", "t": "I giocatori di carte", "a": "Paul Cézanne", "y": "1890–1895", "p": "Postimpressionismo", "m": "Musée d'Orsay, Parigi (una delle versioni)", "n": "Figure solide come architetture: Cézanne apre la strada al Cubismo.", "img": true, "c": false, "l": "Parigi, Francia"}, {"id": "lautrec-moulin", "t": "Al Moulin Rouge", "a": "Henri de Toulouse-Lautrec", "y": "1892–1895", "p": "Postimpressionismo", "m": "Art Institute of Chicago", "n": "La vita notturna di Parigi; il volto verdastro tagliato a destra. Lautrec stesso è sul fondo, piccolo.", "img": true, "c": false, "l": "Chicago, Stati Uniti"}, {"id": "munch-urlo", "t": "L'urlo", "a": "Edvard Munch", "y": "1893", "p": "Espressionismo", "m": "Galleria Nazionale, Oslo", "n": "L'angoscia diventa forma e colore: il cielo rosso sangue sul fiordo di Oslo.", "img": true, "c": false, "l": "Oslo, Norvegia"}, {"id": "gauguin-dove", "t": "Da dove veniamo? Chi siamo? Dove andiamo?", "a": "Paul Gauguin", "y": "1897–1898", "p": "Postimpressionismo", "m": "Museum of Fine Arts, Boston", "n": "Dipinto a Tahiti; si legge da destra (nascita) a sinistra (vecchiaia).", "img": true, "c": false, "l": "Boston, Stati Uniti"}, {"id": "rousseau-zingara", "t": "La zingara addormentata", "a": "Henri Rousseau", "y": "1897", "p": "Postimpressionismo", "m": "MoMA, New York", "n": "Rousseau era un autodidatta, il «Doganiere»: stile ingenuo e sognante.", "img": true, "c": false, "l": "New York, Stati Uniti"}, {"id": "pellizza-quartostato", "t": "Il Quarto Stato", "a": "Giuseppe Pellizza da Volpedo", "y": "1901", "p": "Divisionismo", "m": "Museo del Novecento, Milano", "n": "Lavoratori che avanzano verso lo spettatore: tecnica divisionista e messaggio sociale.", "img": true, "c": false, "l": "Milano, Italia"}, {"id": "picasso-demoiselles", "t": "Les Demoiselles d'Avignon", "a": "Pablo Picasso", "y": "1907", "p": "Avanguardie", "m": "MoMA, New York", "n": "Volti come maschere africane e corpi spezzati in piani: l'inizio del Cubismo.", "img": false, "c": true, "l": "New York, Stati Uniti"}, {"id": "klimt-adele", "t": "Ritratto di Adele Bloch-Bauer I", "a": "Gustav Klimt", "y": "1907", "p": "Simbolismo", "m": "Neue Galerie, New York", "n": "La «Dama d'oro»: rubata dai nazisti e restituita agli eredi nel 2006.", "img": true, "c": false, "l": "New York, Stati Uniti"}, {"id": "klimt-bacio", "t": "Il bacio", "a": "Gustav Klimt", "y": "1907–1908", "p": "Simbolismo", "m": "Belvedere, Vienna", "n": "Periodo aureo: foglia d'oro vera; motivi rettangolari per lui, circolari per lei.", "img": true, "c": false, "l": "Vienna, Austria"}, {"id": "matisse-danza", "t": "La danza", "a": "Henri Matisse", "y": "1910", "p": "Avanguardie", "m": "Museo dell'Ermitage, San Pietroburgo", "n": "Solo tre colori (rosso, blu, verde): il Fauvismo semplifica tutto per l'energia.", "img": true, "c": false, "l": "San Pietroburgo, Russia"}, {"id": "boccioni-citta", "t": "La città che sale", "a": "Umberto Boccioni", "y": "1910", "p": "Avanguardie", "m": "MoMA, New York", "n": "Futurismo: il cavallo rosso e la città moderna in costruzione, tutto è velocità.", "img": true, "c": false, "l": "New York, Stati Uniti"}, {"id": "kandinsky-viii", "t": "Composizione VIII", "a": "Vasilij Kandinskij", "y": "1923", "p": "Avanguardie", "m": "Guggenheim, New York", "n": "Astrattismo: cerchi, linee e triangoli pensati come musica per gli occhi.", "img": true, "c": false, "l": "New York, Stati Uniti"}, {"id": "mondrian-rby", "t": "Composizione con rosso, blu e giallo", "a": "Piet Mondrian", "y": "1930", "p": "Avanguardie", "m": "Kunsthaus, Zurigo", "n": "Solo linee nere ortogonali e colori primari: il Neoplasticismo.", "img": true, "c": false, "l": "Zurigo, Svizzera"}, {"id": "picasso-guernica", "t": "Guernica", "a": "Pablo Picasso", "y": "1937", "p": "Avanguardie", "m": "Museo Reina Sofía, Madrid", "n": "Il bombardamento della città basca nella guerra civile spagnola, in bianco, nero e grigio.", "img": false, "c": true, "l": "Madrid, Spagna"}];
+const PERIODS=[...new Set(ART.map(a=>a.p))];
+const DAY=864e5, IV=[0,1,3,7,16,35];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={box:{},due:{},filt:[],q:{ok:0,tot:0,streak:0,best:0},f:{},iv:{}};
+try{const s=JSON.parse(localStorage.getItem('atlante-v1'));if(s)S=Object.assign(S,s)}catch(e){}
+S.f=S.f||{};S.iv=S.iv||{};S.days=S.days||[];S.mins=S.mins||10;S.log=S.log||{};
+const save=()=>{try{localStorage.setItem('atlante-v1',JSON.stringify(S))}catch(e){}};
+const pool=()=>ART.filter(a=>!S.filt.length||S.filt.includes(a.p));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const wiki=a=>'https://it.wikipedia.org/wiki/Special:Search?search='+encodeURIComponent(a.t+' '+a.a);
+const pic=a=>a.img?`<div class="frame"><img src="img/${esc(a.id)}.jpg" alt="${esc(a.t)}, ${esc(a.a)}"></div>`
+ :`<div class="noimg"><div class="ttl">«${esc(a.t)}»</div><p>${a.c?'Opera ancora sotto diritto d\u2019autore':'Immagine non ancora inclusa'}: guardala su <a href="${wiki(a)}">Wikipedia</a> e poi rispondi.</p></div>`;
+const meta=a=>`<dl class="meta"><dt>Anno</dt><dd>${esc(a.y)}</dd><dt>Periodo</dt><dd>${esc(a.p)}</dd><dt>Dove</dt><dd>${esc(a.m)}</dd></dl>`;
+const labelFull=a=>`<h2>${esc(a.t)}</h2><div class="who">${esc(a.a)}</div>${meta(a)}<p class="note">${esc(a.n)}</p><a href="${wiki(a)}">Approfondisci su Wikipedia</a>`;
+
+/* filters */
+const chips=document.getElementById('chips');
+function drawChips(){chips.innerHTML='<span>Periodi:</span>'+[['Tutti',null],...PERIODS.map(p=>[p,p])].map(([l,p])=>
+ `<button class="chip" data-p="${p?esc(p):''}" aria-pressed="${p?S.filt.includes(p):!S.filt.length}">${esc(l)}</button>`).join('')}
+chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const p=b.dataset.p;
+ if(!p)S.filt=[];else S.filt=S.filt.includes(p)?S.filt.filter(x=>x!==p):[...S.filt,p];
+ save();drawChips();cur=null;qcur=null;iv=null;render()});
+
+/* study: spaced repetition */
+let cur=null,shown=false;
+function nextCard(){const now=Date.now(),P=pool();
+ const due=P.filter(a=>(S.due[a.id]||0)<=now);
+ let fresh=due.filter(a=>S.box[a.id]==null);if(fresh.some(a=>a.img))fresh=fresh.filter(a=>a.img);const old=due.filter(a=>S.box[a.id]!=null);
+ const c=old.length?old.sort((a,b)=>(S.due[a.id]||0)-(S.due[b.id]||0)).slice(0,3):fresh;
+ let pick=c.length?rnd(c):null; if(pick&&cur&&pick.id===cur.id&&c.length>1)pick=c.find(x=>x.id!==cur.id);
+ return pick}
+function vStudia(){const el=document.getElementById('v-studia');
+ if(!cur){cur=nextCard();shown=false}
+ const P=pool(),dueN=P.filter(a=>(S.due[a.id]||0)<=Date.now()).length;
+ if(!cur){const nx=Math.min(...P.map(a=>S.due[a.id]||0));
+  el.innerHTML=`<div class="room"><div class="empty" style="grid-column:1/-1"><h2 class="ttl" style="font-size:38px">Per oggi hai finito.</h2><p>La prossima opera da ripassare torna ${new Date(nx).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}. Nel frattempo prova il quiz o sfoglia la galleria.</p><button class="b alt" id="again">Ripassa lo stesso</button></div></div>`;
+  el.querySelector('#again').onclick=()=>{cur=rnd(P);shown=false;vStudia()};return}
+ const a=cur,bx=S.box[a.id];
+ if(bx==null){
+ el.innerHTML=`<div class="room"><div class="hang">${pic(a)}</div><div class="label">
+  <div class="q">Opera nuova · passo 1: conoscila</div>${labelFull(a)}
+  <p class="stat">Guardala bene e leggi il cartellino. Tra qualche minuto te la mostro di nuovo senza nome, per vedere se la riconosci.</p>
+  <div class="row"><button class="b" id="seen">Vista, avanti</button></div></div></div>`;
+ el.querySelector('#seen').onclick=()=>{S.box[a.id]=0;S.due[a.id]=Date.now()+120e3;save();cur=null;vStudia()};return}
+ el.innerHTML=`<div class="room"><div class="hang">${pic(a)}</div><div class="label">
+  <div class="q">Ripasso · livello ${bx} di 5 · ${dueN} da vedere ora</div>
+  ${shown?labelFull(a)+`<p class="stat">Com'è andata?</p><div class="row"><button class="b alt" data-g="0">Non la ricordavo</button><button class="b alt" data-g="1">Più o meno</button><button class="b" data-g="2">La sapevo</button></div>`
+  :`<h2>La riconosci?</h2><p>L'hai già vista. Prova a ricordare titolo e autore, anche solo l'autore va bene. Poi gira il cartellino.</p><div class="row"><button class="b" id="show">Gira il cartellino</button></div>`}
+ </div></div>`;
+ const sh=el.querySelector('#show');if(sh)sh.onclick=()=>{shown=true;vStudia()};
+ el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(+b.dataset.g))}
+function grade(g){const id=cur.id,b=S.box[id]??0;
+ const nb=g===2?Math.min(5,(S.box[id]==null?1:b+1)):g===1?Math.max(1,b):0;
+ S.box[id]=nb;S.due[id]=Date.now()+(g===0?60e3:IV[nb]*DAY+(g===1?0:0));save();cur=null;vStudia()}
+
+/* quiz */
+let qcur=null;
+function makeQ(){const P=pool();if(P.length<2)return null;const a=rnd(P);
+ const kinds=a.img?['a','t','p']:['a'];const k=rnd(kinds);
+ const field=k==='a'?'a':k==='t'?'t':'p';
+ const others=shuf([...new Set(ART.map(x=>x[field]).filter(v=>v!==a[field]))]).slice(0,3);
+ return{a,k,ans:a[field],opts:shuf([a[field],...others]),done:false}}
+function vQuiz(){const el=document.getElementById('v-quiz');if(!qcur)qcur=makeQ();
+ if(!qcur){el.innerHTML='<p>Scegli almeno un periodo con più opere.</p>';return}
+ const {a,k}=qcur,Q={a:'Chi ha dipinto quest’opera?',t:'Come si intitola?',p:'A quale periodo appartiene?'}[k];
+ const pct=S.q.tot?Math.round(100*S.q.ok/S.q.tot):0;
+ el.innerHTML=`<div class="room"><div class="hang">${a.img?pic(a):`<div class="noimg"><div class="ttl">«${esc(a.t)}»</div><p>${esc(a.y)}</p></div>`}</div><div class="label">
+  <div class="score"><span><b>${S.q.streak}</b> di fila</span><span><b>${S.q.best}</b> record</span><span><b>${pct}%</b> giuste su ${S.q.tot}</span></div>
+  <h2>${Q}</h2><div class="opts">${qcur.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>
+  <div id="fb"></div></div></div>`;
+ el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.i,el))}
+function answer(i,el){if(qcur.done)return;qcur.done=true;const ok=qcur.opts[i]===qcur.ans;
+ S.q.tot++;if(ok){S.q.ok++;S.q.streak++;S.q.best=Math.max(S.q.best,S.q.streak)}else S.q.streak=0;save();
+ el.querySelectorAll('.opt').forEach((b,j)=>{if(qcur.opts[j]===qcur.ans)b.classList.add('ok');else if(j===i)b.classList.add('no');b.disabled=true});
+ const a=qcur.a;el.querySelector('#fb').innerHTML=`<p class="note"><b>${ok?'Esatto!':'Non proprio.'}</b> «${esc(a.t)}», ${esc(a.a)}, ${esc(a.y)} · ${esc(a.m)}.<br>${esc(a.n)}</p><div class="row"><button class="b" id="nq">Prossima domanda</button></div>`;
+ const n=el.querySelector('#nq');n.onclick=()=>{qcur=null;vQuiz()};n.focus()}
+
+
+/* interrogation */
+const FL={a:'Autore',t:'Titolo',y:'Anno',p:'Periodo',m:'Città',n:'Curiosità'};
+const yN=a=>+(String(a.y).match(/\d{4}/)||[0])[0];
+const city=m=>String(m).split(',').pop().trim();
+let iv=null,ivPick=null;
+function distinct(a,key,ok){const seen=new Set([key(a)]),out=[];for(const x of shuf(ART)){const k=key(x);if(seen.has(k)||!ok(x))continue;seen.add(k);out.push(x);if(out.length===3)break}return out}
+function makeIv(a){const Q=[];
+ const mk=(f,q,val,others)=>Q.push({f,q,ans:val(a),opts:shuf([val(a),...others.map(val)]),pick:null});
+ mk('a','Chi l’ha dipinto?',x=>x.a,distinct(a,x=>x.a,()=>true));
+ if(a.img)mk('t','Come si intitola?',x=>x.t,distinct(a,x=>x.t,x=>x.a!==a.a||true));
+ const ys=[];for(const x of shuf(ART)){const n=yN(x);if(Math.abs(n-yN(a))>=40&&ys.every(z=>Math.abs(yN(z)-n)>=25)&&!ys.some(z=>z.y===x.y))ys.push(x);if(ys.length===3)break}
+ mk('y','Quando è stato dipinto?',x=>x.y,ys);
+ mk('p','A quale periodo appartiene?',x=>x.p,distinct(a,x=>x.p,()=>true));
+ if(a.l)mk('m','In che città si trova?',x=>x.l,distinct(a,x=>x.l,x=>!!x.l));
+ mk('n','Quale curiosità riguarda quest’opera?',x=>x.n,distinct(a,x=>x.n,x=>x.a!==a.a));
+ return{a,Q,i:0}}
+function autoPick(){const P=pool().filter(a=>a.img||a.c);const seen=P.filter(a=>S.box[a.id]!=null);
+ const L=(seen.length?seen:P).slice().sort((x,y)=>((S.box[x.id]??0)+(S.iv[x.id]??0.5))-((S.box[y.id]??0)+(S.iv[y.id]??0.5)));
+ return rnd(L.slice(0,5))}
+function startIv(a){iv=makeIv(a||autoPick());vInterrogazione()}
+function vInterrogazione(){const el=document.getElementById('v-interrogazione');
+ if(ivPick){const a=ivPick;ivPick=null;iv=makeIv(a)}
+ if(!iv)iv=makeIv(autoPick());
+ const {a,Q,i}=iv,done=i>=Q.length;
+ const opts=PERIODS.map(p=>`<optgroup label="${esc(p)}">${ART.filter(x=>x.p===p).map(x=>`<option value="${esc(x.id)}"${x.id===a.id?' selected':''}>${esc(x.t)} · ${esc(x.a)}</option>`).join('')}</optgroup>`).join('');
+ const pick=`<div class="pick"><label for="ivsel" class="stat">Opera:</label><select id="ivsel">${opts}</select><button class="b alt" id="ivauto">Scegli tu per me</button></div>`;
+ const steps=`<div class="steps">${Q.map((q,j)=>`<i class="${q.pick==null?(j===i?'now':''):(q.pick===q.ans?'ok':'no')}"></i>`).join('')}</div>`;
+ let body;
+ if(!done){const q=Q[i],answered=q.pick!=null;
+  body=`<div class="q">Domanda ${i+1} di ${Q.length} · ${FL[q.f]}</div>${steps}<h2>${q.q}</h2>
+  <div class="opts">${q.opts.map((o,j)=>`<button class="opt${answered?(o===q.ans?' ok':o===q.pick?' no':''):''}" data-i="${j}"${answered?' disabled':''}>${esc(o)}</button>`).join('')}</div>
+  ${answered?`<p class="note"><b>${q.pick===q.ans?'Giusto!':'Non proprio.'}</b> ${q.pick===q.ans?'':'La risposta era: '+esc(q.ans)}</p><div class="row"><button class="b" id="ivnext">${i+1<Q.length?'Domanda successiva':'Vedi la pagella'}</button></div>`:''}`}
+ else{const ok=Q.filter(q=>q.pick===q.ans).length;
+  const msg=ok===Q.length?'Perfetto: la conosci benissimo.':ok>=Q.length-1?'Quasi tutto: ottimo.':ok>=Q.length/2?'Buona base, qualche dettaglio da ripassare.':'Da ripassare: rileggi il cartellino qui sotto.';
+  body=`<div class="q">Pagella</div>${steps}<div><span class="voto">${ok}/${Q.length}</span></div><p style="margin:0">${msg}</p>
+  <ul class="card">${Q.map(q=>`<li><span class="m ${q.pick===q.ans?'ok':'no'}">${q.pick===q.ans?'✓':'✗'}</span><span><b>${FL[q.f]}:</b> ${esc(q.ans)}${q.f==='m'?' <span class="stat">('+esc(a.m)+')</span>':''}</span>${q.pick===q.ans?'':`<small>Avevi risposto: ${esc(q.pick)}</small>`}</li>`).join('')}</ul>
+  <details><summary>Rileggi il cartellino completo</summary>${labelFull(a)}</details>
+  <div class="row"><button class="b alt" id="ivagain">Ripeti questa</button><button class="b" id="ivnew">Un’altra opera</button></div>`}
+ el.innerHTML=pick+`<div class="room"><div class="hang">${pic(a)}</div><div class="label">${body}</div></div>`;
+ el.querySelector('#ivsel').onchange=e=>startIv(ART.find(x=>x.id===e.target.value));
+ el.querySelector('#ivauto').onclick=()=>startIv();
+ el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>ivAnswer(+b.dataset.i));
+ const n=el.querySelector('#ivnext');if(n){n.onclick=()=>{iv.i++;if(iv.i>=iv.Q.length)ivFinish();vInterrogazione()};n.focus()}
+ const g=el.querySelector('#ivagain');if(g)g.onclick=()=>startIv(a);
+ const w=el.querySelector('#ivnew');if(w)w.onclick=()=>startIv()}
+function ivAnswer(j){const q=iv.Q[iv.i];if(q.pick!=null)return;q.pick=q.opts[j];
+ const f=S.f[q.f]||[0,0];f[1]++;if(q.pick===q.ans)f[0]++;S.f[q.f]=f;save();vInterrogazione()}
+function ivFinish(){const {a,Q}=iv,ok=Q.filter(q=>q.pick===q.ans).length,r=ok/Q.length;S.iv[a.id]=r;
+ if(S.box[a.id]!=null){if(r>=0.8){S.box[a.id]=Math.min(5,S.box[a.id]+1);S.due[a.id]=Date.now()+IV[S.box[a.id]]*DAY}else if(r<0.5){S.box[a.id]=0;S.due[a.id]=Date.now()+120e3}}
+ save()}
+
+
+/* daily session */
+const dkey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const COST={r:20,n:50,iv:100};
+function streak(){let n=0,d=new Date();if(!S.days.includes(dkey(d)))d.setDate(d.getDate()-1);while(S.days.includes(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function planFor(m){const now=Date.now(),P=pool(),budget=m*60;let t=0;const q=[];
+ const due=P.filter(a=>S.box[a.id]!=null&&(S.due[a.id]||0)<=now).sort((x,y)=>(S.due[x.id]||0)-(S.due[y.id]||0));
+ const wantIv=m>=10&&P.some(a=>S.box[a.id]!=null);if(wantIv)t+=COST.iv;
+ for(const a of due){if(t+COST.r>budget)break;q.push({k:'r',a});t+=COST.r}
+ let fresh=P.filter(a=>S.box[a.id]==null);fresh=fresh.filter(a=>a.img).concat(fresh.filter(a=>!a.img));
+ const nNew=[];for(const a of fresh){if(t+COST.n>budget||nNew.length>=Math.max(3,Math.round(m/2)))break;nNew.push(a);t+=COST.n}
+ /* new ones: learn now, test again at the end */
+ const learn=nNew.map(a=>({k:'n',a})),test=nNew.map(a=>({k:'r',a,t:1}));
+ const out=[...learn.slice(0,Math.ceil(learn.length/2)),...q,...learn.slice(Math.ceil(learn.length/2)),...shuf(test)];
+ return{q:out,iv:wantIv,due:due.length,nNew:nNew.length,rev:q.length}}
+let SS=null;
+function vOggi(){const el=document.getElementById('v-oggi');chips.hidden=!!SS;document.getElementById('how').hidden=!!SS;
+ if(SS)return vSess(el);
+ const pl=planFor(S.mins),st=streak(),doneT=S.days.includes(dkey());
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+ const imgs=shuf(pool().filter(a=>a.img)).slice(0,9);
+ const empty=!pl.q.length;
+ el.innerHTML=`<div class="today"><div class="l">
+  <h2>${doneT?'Oggi hai già studiato. Bravo!':'La sessione di oggi'}</h2>
+  <p>${st?`Sei a <b style="color:#fff">${st} ${st===1?'giorno':'giorni'} di fila</b>.`:'Inizia oggi la tua serie di giorni di studio.'} Scegli quanto tempo hai: penso io a cosa ripassare.</p>
+  <div class="cal">${days.map(d=>`<span><i class="${S.days.includes(dkey(d))?'on':''}${dkey(d)===dkey()?' td':''}"></i>${d.toLocaleDateString('it-IT',{weekday:'short'}).slice(0,3)}</span>`).join('')}</div>
+  <div><p style="margin-bottom:8px">Quanto tempo hai?</p><div class="mins">${[5,10,15,20].map(m=>`<button class="chip" data-m="${m}" aria-pressed="${S.mins===m}">${m} minuti</button>`).join('')}</div></div>
+  <ul class="plan">${empty?'<li>Per oggi non c’è niente da ripassare e hai già visto tutte le opere di questi periodi. Prova un’interrogazione o allarga i periodi.</li>':
+   `${pl.rev?`<li><b>${pl.rev}</b> ${pl.rev===1?'opera da ripassare':'opere da ripassare'}${pl.due>pl.rev?` (su ${pl.due} in attesa)`:''}</li>`:''}
+   ${pl.nNew?`<li><b>${pl.nNew}</b> ${pl.nNew===1?'opera nuova':'opere nuove'} da conoscere</li>`:''}
+   ${pl.iv?'<li><b>1</b> interrogazione su un’opera che conosci meno</li>':''}`}</ul>
+  ${empty?'':`<button class="go" id="go">${doneT?'Fai un’altra sessione':'Inizia'}</button>`}
+ </div><div class="wall">${imgs.map(a=>`<img src="img/${esc(a.id)}.jpg" alt="">`).join('')}</div></div>`;
+ el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mins=+b.dataset.m;save();vOggi()});
+ const g=el.querySelector('#go');if(g)g.onclick=()=>{SS={...pl,i:0,ok:0,tot:0,learned:0,t0:Date.now(),shown:false,again:new Set()};vOggi()}}
+function sessDone(){const k=dkey();if(!S.days.includes(k))S.days.push(k);S.days=S.days.slice(-400);
+ const L=S.log[k]||{n:0,r:0,ok:0};L.n+=SS.learned;L.r+=SS.tot;L.ok+=SS.ok;S.log[k]=L;save()}
+function vSess(el){const {q,i}=SS;
+ if(i>=q.length){if(!SS.end){SS.end=true;sessDone()}
+  const min=Math.max(1,Math.round((Date.now()-SS.t0)/60e3)),st=streak();
+  const tom=pool().filter(a=>S.box[a.id]!=null&&(S.due[a.id]||0)<=Date.now()+DAY).length;
+  const weak=SS.iv?autoPick():null;
+  el.innerHTML=`<div class="today"><div class="l"><h2>Sessione finita!</h2>
+   <ul class="plan"><li><b>${min}</b> ${min===1?'minuto':'minuti'} di studio</li>${SS.learned?`<li><b>${SS.learned}</b> opere nuove conosciute</li>`:''}${SS.tot?`<li><b>${SS.ok} su ${SS.tot}</b> riconosciute al ripasso</li>`:''}<li><b>${st}</b> ${st===1?'giorno':'giorni'} di fila</li><li>Domani ti aspettano circa <b>${tom}</b> ripassi.</li></ul>
+   ${weak?`<p>Ultimo passo: un'interrogazione su «${esc(weak.t)}».</p><button class="go" id="goiv">Interrogami</button>`:''}
+   <button class="b alt" id="back" style="align-self:flex-start">Torna a Oggi</button></div>
+   <div class="wall">${shuf(q.map(x=>x.a).filter(a=>a.img)).filter((a,j,arr)=>arr.findIndex(b=>b.id===a.id)===j).slice(0,9).map(a=>`<img src="img/${esc(a.id)}.jpg" alt="">`).join('')}</div></div>`;
+  const gi=el.querySelector('#goiv');if(gi)gi.onclick=()=>{ivPick=weak;SS=null;location.hash='interrogazione'};
+  el.querySelector('#back').onclick=()=>{SS=null;vOggi()};return}
+ const it=q[i],a=it.a,pct=(100*i/q.length).toFixed(0);
+ const head=`<div class="shead"><span>${i+1} di ${q.length}</span><div class="sbar"><i style="width:${pct}%"></i></div><button class="b alt" id="stop" style="min-height:40px;padding:8px 14px">Interrompi</button></div>`;
+ let lab;
+ if(it.k==='n')lab=`<div class="q">Opera nuova: conoscila</div>${labelFull(a)}<p class="stat">Guardala bene: prima della fine della sessione te la mostro senza nome.</p><div class="row"><button class="b" id="seen">Vista, avanti</button></div>`;
+ else if(!SS.shown)lab=`<div class="q">${it.t?'L’hai appena vista':'Ripasso'}</div><h2>La riconosci?</h2><p>Prova a ricordare titolo e autore, anche solo l'autore va bene.</p><div class="row"><button class="b" id="show">Gira il cartellino</button></div>`;
+ else lab=`${labelFull(a)}<p class="stat">Com'è andata?</p><div class="row"><button class="b alt" data-g="0">Non la ricordavo</button><button class="b alt" data-g="1">Più o meno</button><button class="b" data-g="2">La sapevo</button></div>`;
+ el.innerHTML=head+`<div class="room"><div class="hang">${pic(a)}</div><div class="label">${lab}</div></div>`;
+ el.querySelector('#stop').onclick=()=>{if(SS.tot||SS.learned)sessDone();SS=null;vOggi()};
+ const sn=el.querySelector('#seen');if(sn)sn.onclick=()=>{S.box[a.id]=0;S.due[a.id]=Date.now()+120e3;SS.learned++;save();SS.i++;vOggi()};
+ const sh=el.querySelector('#show');if(sh)sh.onclick=()=>{SS.shown=true;vOggi()};
+ el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>sGrade(+b.dataset.g))}
+function sGrade(g){const it=SS.q[SS.i],id=it.a.id,b=S.box[id]??0;
+ SS.tot++;if(g===2)SS.ok++;
+ const nb=g===2?Math.min(5,b+1):g===1?Math.max(1,b):0;S.box[id]=nb;S.due[id]=Date.now()+(g===0?60e3:IV[nb]*DAY);save();
+ if(g===0&&!SS.again.has(id)){SS.again.add(id);SS.q.push({k:'r',a:it.a,t:1})}
+ SS.shown=false;SS.i++;vOggi()}
+
+/* gallery */
+const lvC=b=>b==null?'var(--line)':b>=3?'var(--ok)':'var(--gilt)';
+function vGalleria(){const el=document.getElementById('v-galleria');const P=pool();
+ el.innerHTML=PERIODS.filter(p=>P.some(a=>a.p===p)).map(p=>`<h2 class="grp">${esc(p)}</h2><div class="grid">${P.filter(a=>a.p===p).map(a=>
+  `<button class="tile" data-id="${esc(a.id)}"><div class="th">${a.img?`<img loading="lazy" src="img/${esc(a.id)}.jpg" alt="">`:'<em>Guardala su Wikipedia</em>'}</div><b>${esc(a.t)}</b><small><span class="lv" style="background:${lvC(S.box[a.id])}"></span>${esc(a.a)} · ${esc(a.y)}</small></button>`).join('')}</div>`).join('');
+ el.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openDlg(ART.find(a=>a.id===t.dataset.id)))}
+const dlg=document.getElementById('dlg');
+function openDlg(a){dlg.innerHTML=`<div class="dlg"><div class="hang" style="background:var(--wall)">${pic(a)}</div><div class="label">${labelFull(a)}<div class="row"><button class="b" id="dlgiv">Interrogami su quest’opera</button></div></div></div><button class="x" aria-label="Chiudi">×</button>`;
+ dlg.querySelector('#dlgiv').onclick=()=>{ivPick=a;dlg.close();if(location.hash==='#interrogazione')render();else location.hash='interrogazione'};
+ dlg.querySelector('.x').onclick=()=>dlg.close();dlg.showModal()}
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+/* progress */
+function vProgressi(){const el=document.getElementById('v-progressi');
+ const all=ART.length,mast=ART.filter(a=>(S.box[a.id]??-1)>=3).length,seen=ART.filter(a=>S.box[a.id]!=null).length;
+ el.innerHTML=`<div class="prog"><div><div class="big">${mast} / ${all}</div><p>opere che riconosci con sicurezza (livello 3 o più). Ne hai incontrate ${seen}.</p></div>
+ <div class="key"><span><span class="lv" style="background:var(--ok)"></span>Le sai</span><span><span class="lv" style="background:var(--gilt)"></span>In studio</span><span><span class="lv"></span>Mai viste</span></div>
+ ${PERIODS.map(p=>{const L=ART.filter(a=>a.p===p),m=L.filter(a=>(S.box[a.id]??-1)>=3).length,s=L.filter(a=>S.box[a.id]!=null).length-m,w=x=>(100*x/L.length).toFixed(1)+'%';
+  return `<div><div class="pl"><span>${esc(p)}</span><span>${m} di ${L.length}</span></div><div class="bar"><i style="width:${w(m)};background:var(--ok)"></i><i style="width:${w(s)};background:var(--gilt)"></i></div></div>`}).join('')}
+ ${(()=>{const ks=Object.keys(FL).filter(k=>S.f[k]&&S.f[k][1]);if(!ks.length)return '<div><h2 class="grp" style="margin-top:12px">Cosa ricordi</h2><p class="stat">Fai qualche interrogazione e qui vedrai cosa ricordi meglio (autore, titolo, anno, città…) e cosa ti sfugge.</p></div>';
+ const r=k=>S.f[k][0]/S.f[k][1],worst=ks.slice().sort((x,y)=>r(x)-r(y))[0];
+ return `<div><h2 class="grp" style="margin-top:12px">Cosa ricordi</h2><p class="stat">Dalle interrogazioni. ${r(worst)<0.75?'Il punto debole: <b>'+FL[worst].toLowerCase()+'</b>.':'Nessun punto debole evidente: ottimo.'}</p></div>`+ks.map(k=>`<div><div class="pl"><span>${FL[k]}</span><span>${Math.round(100*r(k))}% · ${S.f[k][0]} su ${S.f[k][1]}</span></div><div class="bar"><i style="width:${(100*r(k)).toFixed(1)}%;background:${r(k)>=0.75?'var(--ok)':'var(--gilt)'}"></i></div></div>`).join('')})()}
+ <div class="row"><button class="b alt" id="reset">Azzera i progressi</button><span id="rc"></span></div></div>`;
+ el.querySelector('#reset').onclick=e=>{const rc=el.querySelector('#rc');
+  if(e.target.dataset.c){S.box={};S.due={};S.q={ok:0,tot:0,streak:0,best:0};S.f={};S.iv={};S.days=[];S.log={};save();vProgressi()}
+  else{e.target.dataset.c=1;e.target.textContent='Sicuro? Clicca di nuovo';}}}
+
+const V={oggi:vOggi,studia:vStudia,quiz:vQuiz,interrogazione:vInterrogazione,galleria:vGalleria,progressi:vProgressi};
+const curV=()=>{const h=(location.hash||'#oggi').slice(1);return V[h]?h:'oggi'};
+function render(){const v=curV();
+ for(const k in V)document.getElementById('v-'+k).hidden=k!==v;
+ document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+ chips.hidden=v==='progressi'||(v==='oggi'&&!!SS);document.getElementById('how').hidden=!(v==='studia'||v==='oggi');V[v]()}
+addEventListener('hashchange',render);
+addEventListener('keydown',e=>{if(dlg.open||/INPUT|SELECT/.test(e.target.tagName))return;
+ const v=curV();
+ if(v==='oggi'&&SS&&SS.i<SS.q.length){const it=SS.q[SS.i];if(e.key===' '&&it.k==='r'&&!SS.shown){e.preventDefault();SS.shown=true;vOggi()}else if(SS.shown&&['1','2','3'].includes(e.key))sGrade(+e.key-1)}
+ if(v==='studia'&&e.key===' '&&!shown&&cur&&S.box[cur.id]!=null){e.preventDefault();shown=true;vStudia()}
+ if(v==='studia'&&shown&&['1','2','3'].includes(e.key))grade(+e.key-1);
+ if(v==='quiz'&&qcur&&!qcur.done&&['1','2','3','4'].includes(e.key))answer(+e.key-1,document.getElementById('v-quiz'));
+ if(v==='interrogazione'&&iv&&iv.i<iv.Q.length&&iv.Q[iv.i].pick==null&&['1','2','3','4'].includes(e.key))ivAnswer(+e.key-1)});
+drawChips();render();
+ try{if(!Object.keys(S.box).length)document.getElementById('how').open=true}catch(e){}
+}
+</script>
+</body>
+</html>
