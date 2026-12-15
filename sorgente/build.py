@@ -1,6 +1,7 @@
 import json,os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from data import P
+from artisti import A as ARTISTS
 arr=[dict(id=p[0],t=p[2],a=p[3],y=p[4],p=p[5],m=p[6],n=p[7],img=os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','img',p[0]+'.jpg')) and os.path.getsize(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','img',p[0]+'.jpg'))>1000) for p in P]
 import re
 C={'Amburgo':'Germania','Amsterdam':'Paesi Bassi','Chicago':'Stati Uniti','Basilea':'Svizzera','Boston':'Stati Uniti','Città del Vaticano':'Vaticano','Cracovia':'Polonia','Dresda':'Germania','Firenze':'Italia',"L'Aia":'Paesi Bassi','Londra':'Regno Unito','Madrid':'Spagna','Milano':'Italia','Monaco di Baviera':'Germania','Napoli':'Italia','New York':'Stati Uniti','Oslo':'Norvegia','Padova':'Italia','Parigi':'Francia','Roma':'Italia','San Pietroburgo':'Russia','Siena':'Italia','Venezia':'Italia','Vienna':'Austria','Washington':'Stati Uniti','Zurigo':'Svizzera'}
@@ -10,5 +11,5 @@ for a in arr:
     c=re.sub(r'\s*\(.*\)','',a['m']).split(',')[-1].strip()
     if 'Chicago' in c: c='Chicago'
     if c in C: a['l']=c+', '+C[c]
-s=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'template.html')).read().replace('__DATA__',json.dumps(arr,ensure_ascii=False).replace('</','<\\/')).replace('__N__',str(len(arr)))
+s=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'template.html')).read().replace('__DATA__',json.dumps(arr,ensure_ascii=False).replace('</','<\\/')).replace('__N__',str(len(arr))).replace('__ARTISTS__',json.dumps(ARTISTS,ensure_ascii=False).replace('</','<\\/'))
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html'),'w').write(s); print(len(arr))
