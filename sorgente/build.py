@@ -1,5 +1,5 @@
 import json,os,sys
-sys.path.insert(0,'.')
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from data import P
 arr=[dict(id=p[0],t=p[2],a=p[3],y=p[4],p=p[5],m=p[6],n=p[7],img=os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','img',p[0]+'.jpg')) and os.path.getsize(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','img',p[0]+'.jpg'))>1000) for p in P]
 import re
