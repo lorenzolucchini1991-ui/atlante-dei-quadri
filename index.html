@@ -127,6 +127,8 @@ a{color:var(--gilt)}
 .ahead h2{font-size:clamp(32px,4vw,48px);margin-bottom:6px}.ahead p{margin:0;color:#cfd8d3}
 .ahead ul{margin:0;padding-left:20px;display:grid;gap:8px;font-size:17px}
 @media(max-width:760px){.ahead{grid-template-columns:1fr}}
+
+.sync{font-size:13px!important;margin-top:6px!important;opacity:.85}.sync.ok::before{content:'☁ '}.sync.err{color:#f3c9a8}
 mark{background:color-mix(in srgb,var(--gilt) 30%,transparent);color:inherit;padding:0 4px;border-radius:4px}
 .elist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .elist li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
@@ -138,7 +140,7 @@ mark{background:color-mix(in srgb,var(--gilt) 30%,transparent);color:inherit;pad
 </head>
 <body>
 <header>
- <div class="top"><h1>Atlante dei quadri</h1><p>71 capolavori, da Giotto a Picasso: impara a riconoscerli prima della prossima mostra.</p></div>
+ <div class="top"><h1>Atlante dei quadri</h1><p>71 capolavori, da Giotto a Picasso: impara a riconoscerli prima della prossima mostra.</p><p id="sync" class="sync">Progressi salvati solo in questo browser</p></div>
  <nav id="nav"><a href="#oggi">Oggi</a><a href="#ripasso">Ripasso</a><a href="#studia">Studio libero</a><a href="#quiz">Quiz</a><a href="#interrogazione">Interrogazione</a><a href="#artisti">Artisti</a><a href="#galleria">Galleria</a><a href="#progressi">Progressi</a></nav>
 </header>
 <main>
@@ -162,7 +164,7 @@ mark{background:color-mix(in srgb,var(--gilt) 30%,transparent);color:inherit;pad
 <li><b>Quiz e interrogazione</b> usano solo le opere che hai già studiato.</li>
 <li><b>L'interrogazione</b> prende un'opera e ti chiede tutto il cartellino: autore, titolo, anno, periodo, città e curiosità (basta riconoscerla tra quattro, non serve saperla a memoria). Alla fine vedi la pagella e nei Progressi scopri cosa tendi a dimenticare.</li>
 <li><b>Il quiz</b> è un ripasso veloce a scelta multipla: usalo quando hai già visto un po' di opere. Con i filtri studi un periodo alla volta, per esempio prima di una mostra.</li></ol></details>
- <p class="small">Immagini da Wikipedia/Wikimedia Commons (pubblico dominio). Per le opere senza immagine (Picasso è ancora sotto diritto d'autore) c'è il link a Wikipedia. I progressi restano salvati in questo browser.</p>
+ <p class="small">Immagini da Wikipedia/Wikimedia Commons (pubblico dominio). Per le opere senza immagine (Picasso è ancora sotto diritto d'autore) c'è il link a Wikipedia. I progressi si salvano online in automatico quando apri l'app dal link di Claude (con il tuo account); altrimenti restano solo in questo browser.</p>
 </main>
 <dialog id="dlg"></dialog>
 <div id="zv" hidden><div class="zt"><span class="stat" id="zhint" style="color:#9fb0aa">Tocca il quadro per ingrandire, poi trascina per spostarti</span><span class="g"><button id="zout" aria-label="Riduci">−</button><button id="zin" aria-label="Ingrandisci">+</button><button id="zx">Chiudi</button></span></div><div class="zs" id="zs"><img id="zimg" alt=""></div></div>
@@ -176,7 +178,31 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let S={box:{},due:{},filt:[],q:{ok:0,tot:0,streak:0,best:0},f:{},iv:{}};
 try{const s=JSON.parse(localStorage.getItem('atlante-v1'));if(s)S=Object.assign(S,s)}catch(e){}
 S.f=S.f||{};S.iv=S.iv||{};S.err=S.err||{};S.days=S.days||[];S.mins=S.mins||10;S.log=S.log||{};
-const save=()=>{try{localStorage.setItem('atlante-v1',JSON.stringify(S))}catch(e){}};
+const fixS=()=>{S.f=S.f||{};S.iv=S.iv||{};S.err=S.err||{};S.days=S.days||[];S.mins=S.mins||10;S.log=S.log||{};S.ts=S.ts||0};fixS();
+const keepLocal=()=>{try{localStorage.setItem('atlante-v1',JSON.stringify(S))}catch(e){}};
+const save=()=>{S.ts=Date.now();keepLocal();cloudPush()};
+/* online save (Claude account): one private document per person */
+let CL=null,clT=null,clBusy=false,clDirty=false;
+const setSync=(k,t)=>{const e=document.getElementById('sync');if(!e)return;e.className='sync '+k;e.textContent=t};
+function cloudPush(){if(!CL)return;clDirty=true;clearTimeout(clT);clT=setTimeout(cloudFlush,1500)}
+async function cloudFlush(){if(!CL||clBusy||!clDirty)return;clBusy=true;clDirty=false;
+ try{await CL.set(JSON.parse(JSON.stringify(S)));setSync('ok','Progressi salvati online')}catch(e){clDirty=true;setSync('err','Salvataggio online non riuscito: riprovo')}
+ clBusy=false;if(clDirty)setTimeout(cloudPush,5000)}
+addEventListener('pagehide',()=>{if(clDirty){clearTimeout(clT);cloudFlush()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&clDirty){clearTimeout(clT);cloudFlush()}});
+(async()=>{if(!window.claude||typeof claude.use!=='function')return;
+ setSync('','Collegamento al salvataggio online…');
+ try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db||!user){setSync('err','Salvataggio online non disponibile: progressi solo in questo browser');return}
+  const id=await user.id(),ref=db.doc('data/users/'+id+'/progress');
+  const snap=await Promise.race([ref.get(),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000))]);
+  const fromCache=!!(snap.metadata&&snap.metadata.fromCache);
+  if(snap.exists){const r=JSON.parse(JSON.stringify(snap.data()));
+   if((r.ts||0)>(S.ts||0)){S=Object.assign({box:{},due:{},filt:[],q:{ok:0,tot:0,streak:0,best:0}},r);fixS();keepLocal();if(!SS&&!RP)render()}
+   CL=ref;if((r.ts||0)<(S.ts||0)){clDirty=true;cloudFlush()}else setSync('ok','Progressi salvati online')}
+  else if(!fromCache){CL=ref;clDirty=true;cloudFlush()}
+  else setSync('err','Salvataggio online non raggiungibile: progressi solo in questo browser')
+ }catch(e){setSync('err','Salvataggio online non raggiungibile: progressi solo in questo browser')}})();
 const pool=()=>ART.filter(a=>!S.filt.length||S.filt.includes(a.p));
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
