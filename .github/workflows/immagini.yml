@@ -1,0 +1,26 @@
+name: Scarica immagini mancanti
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sorgente/data.py', 'sorgente/scarica_immagini.py', 'sorgente/immagini_fonti.json']
+permissions:
+  contents: write
+concurrency: immagini
+jobs:
+  immagini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow
+      - run: python sorgente/scarica_immagini.py
+      - run: python sorgente/build.py
+      - name: Salva le immagini nel repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add img sorgente/immagini_fonti.json index.html
+          git diff --cached --quiet || { git commit -m "Immagini scaricate automaticamente"; git push; }
