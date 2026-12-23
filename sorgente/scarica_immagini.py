@@ -68,21 +68,33 @@ def url_file(name):
     ii = pg[0]['imageinfo'][0]
     return ii.get('thumburl') or ii.get('url')
 
+def lista(x):
+    return x if isinstance(x, list) else [x]
+
+def scegli(i, titolo, artista):
+    for n in lista(SCELTI.get(i, [])):
+        u = url_file(n); time.sleep(3)
+        if u: return n, u
+    for q in lista(CERCA.get(i, [])):
+        n = cerca_commons(q); time.sleep(3)
+        if n:
+            u = url_file(n); time.sleep(3)
+            if u: return n, u
+    if i in SCELTI or i in CERCA: return None, None
+    n = da_titolo(titolo); time.sleep(3)
+    if not n or not n.lower().endswith(FOTO):
+        n = cerca_commons(titolo + ' ' + artista); time.sleep(3)
+    if not n: return None, None
+    return n, url_file(n)
+
 nuove = 0
 for p in P:
-    if p[0] in fonti and p[0] not in SCELTI and p[0] not in CERCA and not fonti[p[0]].lower().endswith(FOTO):
-        fonti.pop(p[0])
     i, titolo = p[0], p[1]
     if i.startswith('picasso'): continue  # opere ancora protette da diritto d'autore
     if os.path.exists(os.path.join(ROOT, 'img', i + '.jpg')) and os.path.exists(os.path.join(ROOT, 'img', 'hd', i + '.jpg')):
         continue
-    name = SCELTI.get(i) or (cerca_commons(CERCA[i]) if i in CERCA else da_titolo(titolo))
-    time.sleep(3)
-    if not name or not name.lower().endswith(FOTO):
-        name = cerca_commons(titolo + ' ' + p[3]); time.sleep(3)
-    if not name: print('NESSUNA IMMAGINE', i, flush=True); continue
-    u = url_file(name); time.sleep(3)
-    if not u: print('FILE NON TROVATO', i, name, flush=True); continue
+    name, u = scegli(i, titolo, p[3])
+    if not u: print('NESSUNA IMMAGINE', i, flush=True); continue
     b = get(u)
     if not b: print('DOWNLOAD FALLITO', i, flush=True); continue
     im = Image.open(io.BytesIO(b)); im.load(); im = im.convert('RGB')

@@ -1,18 +1,58 @@
 {
  "_cerca": {
-  "boucher-pompadour": "François Boucher Madame de Pompadour 1756",
-  "david-napoleone": "Jacques-Louis David Napoleon Crossing the Alps Malmaison",
-  "degas-etoile": "Edgar Degas L'Étoile ballet Orsay pastel",
-  "gris-picasso": "Juan Gris Portrait of Pablo Picasso 1912",
-  "manet-ferrovia": "Édouard Manet The Railway 1873 National Gallery of Art",
-  "monet-papaveri": "Claude Monet Poppy Field Argenteuil 1873",
-  "monet-ponte": "Claude Monet Bridge over a Pond of Water Lilies Metropolitan Museum",
-  "pissarro-boulevard": "Pissarro Boulevard Montmartre at Night",
-  "schiele-abbraccio": "Egon Schiele Embrace 1917 Belvedere",
-  "segantini-madri": "Giovanni Segantini Le due madri",
-  "sofonisba-scacchi": "Sofonisba Anguissola Chess Game Poznań",
-  "veronese-cana": "Paolo Veronese Wedding at Cana Louvre",
-  "waterhouse-shalott": "John William Waterhouse The Lady of Shalott 1888 Tate"
+  "david-napoleone": [
+   "Napoleon crossing the Alps David Malmaison",
+   "Bonaparte franchissant le Grand-Saint-Bernard"
+  ],
+  "degas-etoile": [
+   "Degas Étoile danseuse",
+   "Degas The Star dancer on stage",
+   "Degas Ballet l'étoile"
+  ],
+  "fattori-rotonda": "Fattori Rotonda Palmieri",
+  "monet-papaveri": [
+   "Monet Coquelicots 1873",
+   "Monet poppies Argenteuil"
+  ],
+  "schiele-abbraccio": [
+   "Schiele Umarmung",
+   "Schiele embrace lovers"
+  ],
+  "sofonisba-scacchi": [
+   "Anguissola chess",
+   "Sofonisba Anguissola Partita a scacchi",
+   "Anguissola sisters playing chess"
+  ],
+  "veronese-cana": [
+   "Veronese Nozze di Cana WGA",
+   "Veronese Wedding at Cana Google Art Project"
+  ],
+  "waterhouse-shalott": [
+   "Waterhouse Lady of Shalott 1888"
+  ]
+ },
+ "_scelti": {
+  "david-napoleone": [
+   "David - Napoleon crossing the Alps - Malmaison2.jpg",
+   "Jacques-Louis David - Bonaparte franchissant le Grand Saint-Bernard, 20 mai 1800 - Google Art Project.jpg"
+  ],
+  "monet-papaveri": [
+   "Claude Monet - Poppy Field - Google Art Project.jpg",
+   "Claude Monet 037.jpg"
+  ],
+  "schiele-abbraccio": [
+   "Egon Schiele - Die Umarmung - 4494 - Österreichische Galerie Belvedere.jpg",
+   "Egon Schiele 024.jpg"
+  ],
+  "veronese-cana": [
+   "Paolo Veronese 008.jpg",
+   "Paolo Veronese - The Wedding at Cana - WGA24857.jpg",
+   "Paolo Veronese - The Wedding at Cana - WGA24850.jpg"
+  ],
+  "waterhouse-shalott": [
+   "John William Waterhouse - The Lady of Shalott - Google Art Project.jpg",
+   "JW Waterhouse - The Lady of Shalott.jpg"
+  ]
  },
  "angelico-annunciazione": "La_Anunciación_de_Fra_Angelico.jpg",
  "antonello-annunciata": "Virgin_Annunciate_(by_Antonello_da_Messina)_-_Galleria_Regionale_della_Sicilia,_Palermo.jpg",
@@ -125,9 +165,7 @@
  "velazquez-innocenzo": "Retrato_del_Papa_Inocencio_X._Roma,_by_Diego_Velázquez.jpg",
  "velazquez-venere": "Diego_Velázquez_-_Rokeby_Venus.jpg",
  "vermeer-delft": "Vermeer-view-of-delft.jpg",
- "veronese-cana": "The Wedding at Cana by Paolo Veronese, Museé du Louvre, left side, taken on July 26, 2026.jpg",
  "vigee-autoritratto": "Self-portrait_in_a_Straw_Hat_by_Elisabeth-Louise_Vigée-Lebrun.jpg",
- "waterhouse-shalott": "John William Waterhouse - I am half-sick of shadows, said the lady of shalott.JPG",
  "watteau-citera": "L'Embarquement_pour_Cythère,_by_Antoine_Watteau,_from_C2RMF_retouched.jpg",
  "zurbaran-agnus": "Francisco_de_Zurbarán_006.jpg"
 }
