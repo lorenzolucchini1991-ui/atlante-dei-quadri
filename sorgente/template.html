@@ -128,6 +128,13 @@ a{color:var(--gilt)}
 .ahead ul{margin:0;padding-left:20px;display:grid;gap:8px;font-size:17px}
 @media(max-width:760px){.ahead{grid-template-columns:1fr}}
 
+.bio{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.bio summary{cursor:pointer;font-weight:600;min-height:28px}.bio ul{margin:8px 0;padding-left:20px;display:grid;gap:4px}.bio p{margin:8px 0}
+.biocard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,30px);margin-bottom:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px}
+.biocard h3,.pcols h3{margin:0 0 8px;font-size:22px;font-family:"Cormorant Garamond",serif}.biocard ul,.pcols ul{margin:0;padding-left:20px;display:grid;gap:6px}.biocard p{margin:0 0 10px}
+.pcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-bottom:24px}.pcols>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.plist{display:grid;gap:12px}.pc{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.pc b{font-size:22px;font-family:"Cormorant Garamond",serif}.pc small{display:block;color:var(--mute);margin:2px 0 6px}.pc span{display:block}.pc .th3{display:flex;gap:6px}.pc .th3 img{width:64px;height:64px;object-fit:cover;border-radius:6px}.pc:focus-visible{outline:3px solid var(--gilt);outline-offset:3px}
+@media(max-width:760px){.biocard{grid-template-columns:1fr}.pc{grid-template-columns:1fr}}
 .sync{font-size:13px!important;margin-top:6px!important;opacity:.85}.sync.ok::before{content:'☁ '}.sync.err{color:#f3c9a8}
 mark{background:color-mix(in srgb,var(--gilt) 30%,transparent);color:inherit;padding:0 4px;border-radius:4px}
 .elist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
@@ -141,7 +148,7 @@ mark{background:color-mix(in srgb,var(--gilt) 30%,transparent);color:inherit;pad
 <body>
 <header>
  <div class="top"><h1>Atlante dei quadri</h1><p>__N__ capolavori, da Giotto a Picasso: impara a riconoscerli prima della prossima mostra.</p><p id="sync" class="sync">Progressi salvati solo in questo browser</p></div>
- <nav id="nav"><a href="#oggi">Oggi</a><a href="#ripasso">Ripasso</a><a href="#studia">Studio libero</a><a href="#quiz">Quiz</a><a href="#interrogazione">Interrogazione</a><a href="#artisti">Artisti</a><a href="#galleria">Galleria</a><a href="#progressi">Progressi</a></nav>
+ <nav id="nav"><a href="#oggi">Oggi</a><a href="#ripasso">Ripasso</a><a href="#studia">Studio libero</a><a href="#quiz">Quiz</a><a href="#interrogazione">Interrogazione</a><a href="#periodi">Periodi</a><a href="#artisti">Artisti</a><a href="#galleria">Galleria</a><a href="#progressi">Progressi</a></nav>
 </header>
 <main>
  <div class="chips" id="chips"></div>
@@ -150,6 +157,7 @@ mark{background:color-mix(in srgb,var(--gilt) 30%,transparent);color:inherit;pad
  <section id="v-ripasso" hidden></section>
  <section id="v-quiz" hidden></section>
  <section id="v-interrogazione" hidden></section>
+ <section id="v-periodi" hidden></section>
  <section id="v-artisti" hidden></section>
  <section id="v-galleria" hidden></section>
  <section id="v-progressi" hidden></section>
@@ -157,6 +165,7 @@ mark{background:color-mix(in srgb,var(--gilt) 30%,transparent);color:inherit;pad
 <li><b>Ogni giorno apri «Oggi»</b>, scegli quanti minuti hai e premi Inizia: l'app mette insieme i ripassi in scadenza, qualche opera nuova e un'interrogazione. Lo «Studio libero» serve se vuoi andare avanti per conto tuo.</li>
 <li><b>Prima guardi, poi leggi.</b> Ogni opera nuova la osservi qualche secondo da sola, poi leggi il cartellino e i tratti per riconoscere l'artista. Le opere nuove arrivano in ordine di tempo, come una storia: 2 o 3 a sessione.</li>
 <li><b>Un obiettivo alla volta.</b> Ai primi ripassi ti chiedo solo l'autore. Quando lo riconosci bene, anche il titolo. Solo alla fine il resto: anno e città si imparano col tempo.</li>
+<li><b>Periodi e artisti</b>: in «Periodi» trovi una scheda breve per ogni epoca (quando, dove, come riconoscerla). Ogni artista ha la sua scheda: vita, da dove veniva, perché è importante e qualche fatto da ricordare. La prima volta che incontri un artista nuovo, la sua scheda compare da sola; poi, nei ripassi, ti faccio qualche domanda semplice su di lui (periodo, secolo, paese, un fatto), sempre a scelta tra quattro.</li>
 <li><b>Artisti</b>: le opere di ogni pittore una vicina all'altra, con i tratti per riconoscerlo. È il modo migliore per riconoscere uno stile anche in quadri mai visti.</li>
 <li><b>Poi la ritrovi senza nome.</b> Dopo qualche minuto torna nascosta: provi a ricordare, giri il cartellino e dici com'è andata.</li>
 <li><b>Torna quando serve.</b> Se la sapevi, ricompare tra 1, 3, 7, 16 e poi 35 giorni; se non la ricordavi, torna subito. Bastano 10–15 minuti al giorno.</li>
@@ -171,14 +180,14 @@ mark{background:color-mix(in srgb,var(--gilt) 30%,transparent);color:inherit;pad
 <script>
 {
 const ART=__DATA__;
-const ARTI=__ARTISTS__;
+const ARTI=__ARTISTS__;const BIO=__BIO__;const PER=__PER__;
 const PERIODS=[...new Set(ART.map(a=>a.p))];
 const DAY=864e5, IV=[0,1,3,7,16,35];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={box:{},due:{},filt:[],q:{ok:0,tot:0,streak:0,best:0},f:{},iv:{}};
 try{const s=JSON.parse(localStorage.getItem('atlante-v1'));if(s)S=Object.assign(S,s)}catch(e){}
 S.f=S.f||{};S.iv=S.iv||{};S.err=S.err||{};S.days=S.days||[];S.mins=S.mins||10;S.log=S.log||{};
-const fixS=()=>{S.f=S.f||{};S.iv=S.iv||{};S.err=S.err||{};S.days=S.days||[];S.mins=S.mins||10;S.log=S.log||{};S.ts=S.ts||0};fixS();
+const fixS=()=>{S.aerr=S.aerr||{};S.f=S.f||{};S.iv=S.iv||{};S.err=S.err||{};S.days=S.days||[];S.mins=S.mins||10;S.log=S.log||{};S.ts=S.ts||0};fixS();
 const keepLocal=()=>{try{localStorage.setItem('atlante-v1',JSON.stringify(S))}catch(e){}};
 const save=()=>{S.ts=Date.now();keepLocal();cloudPush()};
 /* online save (Claude account): one private document per person */
@@ -221,6 +230,33 @@ const LOOK=`<div class="q">Opera nuova · passo 1: guardala</div><h2>Prima guard
 const GRADE=g=>`<p class="stat">${g}</p><div class="row"><button class="b alt" data-g="0">No</button><button class="b alt" data-g="1">Più o meno</button><button class="b" data-g="2">Sì</button></div>`;
 const chrono=L=>L.slice().sort((x,y)=>yN(x)-yN(y));
 const labelFull=(a,hl=new Set())=>`<h2>${MK(hl.has('t'),esc(a.t))}</h2><div class="who">${MK(hl.has('a'),esc(a.a))}</div>${meta(a,hl)}<p class="note">${MK(hl.has('n'),esc(a.n))}</p><a href="${wiki(a)}">Approfondisci su Wikipedia</a>`;
+
+/* artists and periods */
+const CENT=['Duecento','Trecento','Quattrocento','Cinquecento','Seicento','Settecento','Ottocento','Novecento'];
+const cOf=y=>CENT[Math.floor(y/100)-12]||'';
+const base=s=>String(s).replace(/\s*\(.*\)/,'').trim();
+const aPer=n=>{const c={};ART.filter(a=>a.a===n).forEach(a=>c[a.p]=(c[a.p]||0)+1);return Object.keys(c).sort((x,y)=>c[y]-c[x])[0]};
+const bioBody=n=>{const b=BIO[n];if(!b)return '';const p=aPer(n);return `<dl class="meta"><dt>Vita</dt><dd>${esc(b.v)}</dd><dt>Da dove</dt><dd>${esc(b.n)}</dd><dt>Dove lavorò</dt><dd>${esc(b.c)}</dd><dt>Periodo</dt><dd><a href="#periodi" data-per="${esc(p)}">${esc(p)}</a></dd></dl><p><b>Perché è importante.</b> ${esc(b.i)}</p><ul>${b.f.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><p class="stat">${esc(b.l)}</p>`};
+const bioHTML=(n,o={})=>BIO[n]?`<details class="bio"${o.open?' open':''}><summary>${o.title||'Chi era '+esc(n)}</summary>${bioBody(n)}</details>`:'';
+const newArtist=a=>!ART.some(x=>x.a===a.a&&x.id!==a.id&&S.box[x.id]!=null);
+const knownArtists=()=>[...new Set(ART.filter(a=>S.box[a.id]!=null).map(a=>a.a))].filter(n=>BIO[n]);
+function artQ(n){const b=BIO[n],W=ART.filter(a=>a.a===n),k=rnd(['p','c','n','f','f']);let q,ans,others;
+ if(k==='p'){ans=aPer(n);q=`In che periodo ha lavorato ${n}?`;const own=new Set(W.map(a=>a.p));others=shuf(PERIODS.filter(p=>!own.has(p))).slice(0,3)}
+ else if(k==='c'){const ys=W.map(yN).filter(Boolean).sort((x,y)=>x-y),med=ys[Math.floor(ys.length/2)];ans=cOf(med);q=`In che secolo ha lavorato ${n}?`;
+  const L=(b.v.match(/\d{4}/g)||[]).map(Number),lo=L[0]||med,hi=L[L.length-1]||med,bad=new Set([ans]);for(let y=lo;y<=hi;y++)bad.add(cOf(y));others=shuf(CENT.filter(c=>!bad.has(c))).slice(0,3)}
+ else if(k==='n'){ans=base(b.n);q=`Da dove veniva ${n}?`;const seen=new Set([ans]);others=[];for(const m of shuf(Object.keys(BIO))){const x=base(BIO[m].n);if(seen.has(x))continue;seen.add(x);others.push(x);if(others.length===3)break}}
+ else{ans=rnd(b.f);q=`Quale di questi fatti riguarda ${n}?`;others=shuf(Object.keys(BIO).filter(m=>m!==n)).slice(0,3).map(m=>rnd(BIO[m].f))}
+ return{n,k,q,ans,opts:shuf([ans,...others]),done:false}}
+const aqHTML=q=>`<div class="q">Domanda sull’artista</div><h2>${esc(q.q)}</h2><div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-ai="${i}">${esc(o)}</button>`).join('')}</div><div id="afb"></div>`;
+function aqWire(el,q,cb){el.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{if(q.done)return;q.done=true;const i=+b.dataset.ai,ok=q.opts[i]===q.ans;
+ el.querySelectorAll('[data-ai]').forEach((x,j)=>{if(q.opts[j]===q.ans)x.classList.add('ok');else if(j===i)x.classList.add('no');x.disabled=true});
+ if(ok){if(S.aerr[q.n]&&--S.aerr[q.n]<=0)delete S.aerr[q.n]}else S.aerr[q.n]=(S.aerr[q.n]||0)+1;
+ cb.onAnswer(ok);save();
+ el.querySelector('#afb').innerHTML=`<p class="note"><b>${ok?'Esatto!':'Non proprio.'}</b> ${ok?'':'La risposta giusta: '+esc(q.ans)+'.'}</p>${bioHTML(q.n,{open:!ok,title:'La scheda di '+esc(q.n)})}<div class="row"><button class="b" id="anext">Avanti</button></div>`;
+ const nx=el.querySelector('#anext');nx.onclick=cb.go;nx.focus()})}
+const acCard=n=>{const W=chrono(ART.filter(a=>a.a===n)),f=W.find(a=>a.img),b=BIO[n];return `<button class="ac" data-n="${esc(n)}"><div class="th">${f?`<img loading="lazy" src="img/${esc(f.id)}.jpg" alt="">`:'<em>Immagine su Wikipedia</em>'}</div><b>${esc(n)}</b><small>${b?esc(b.v)+' · ':''}${W.length} ${W.length===1?'opera':'opere'}</small></button>`};
+let perSel=null;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-per]');if(!t)return;e.preventDefault();perSel=t.dataset.per;if(dlg.open)dlg.close();if(location.hash==='#periodi')render();else location.hash='periodi';scrollTo(0,0)});
 
 /* filters */
 const chips=document.getElementById('chips');
@@ -277,13 +313,18 @@ function grade(g){const id=cur.id,b=S.box[id]??0;
 const NOSTUDY=w=>`<div class="room"><div class="empty" style="grid-column:1/-1"><h2 class="ttl" style="font-size:36px">Prima studia qualche opera</h2><p>${w} usa solo le opere che hai già studiato${S.filt.length?' nei periodi scelti':''}. Comincia da «Oggi»: dopo la prima sessione le trovi qui.</p><p><a class="b" href="#oggi" style="text-decoration:none;display:inline-flex;align-items:center">Vai a Oggi</a></p></div></div>`;
 /* quiz */
 let qcur=null;
-function makeQ(){const P=spool();if(!P.length)return null;const a=rnd(P);
+function makeQ(){const P=spool();if(!P.length)return null;
+ const K=knownArtists();if(K.length&&Math.random()<0.3){const n=rnd(K),w=ART.filter(a=>a.a===n&&studied(a)),wi=w.filter(x=>x.img);return{aq:artQ(n),a:rnd(wi.length?wi:w)}}
+ const a=rnd(P);
  const kinds=a.img?['a','t','p']:['a'];const k=rnd(kinds);
  const field=k==='a'?'a':k==='t'?'t':'p';
  const others=pickOpts(a,x=>x[field]).map(x=>x[field]);
  return{a,k,ans:a[field],opts:shuf([a[field],...others]),done:false}}
 function vQuiz(){const el=document.getElementById('v-quiz');if(!qcur)qcur=makeQ();
  if(!qcur){el.innerHTML=NOSTUDY('Il quiz');return}
+ const sc=`<div class="score"><span><b>${S.q.streak}</b> di fila</span><span><b>${S.q.best}</b> record</span><span><b>${S.q.tot?Math.round(100*S.q.ok/S.q.tot):0}%</b> giuste su ${S.q.tot}</span></div>`;
+ if(qcur.aq){el.innerHTML=`<div class="room"><div class="hang">${pic(qcur.a)}</div><div class="label">${sc}${aqHTML(qcur.aq)}</div></div>`;
+  aqWire(el,qcur.aq,{onAnswer:ok=>{S.q.tot++;if(ok){S.q.ok++;S.q.streak++;S.q.best=Math.max(S.q.best,S.q.streak)}else S.q.streak=0},go:()=>{qcur=null;vQuiz()}});return}
  const {a,k}=qcur,Q={a:'Chi ha dipinto quest’opera?',t:'Come si intitola?',p:'A quale periodo appartiene?'}[k];
  const pct=S.q.tot?Math.round(100*S.q.ok/S.q.tot):0;
  el.innerHTML=`<div class="room"><div class="hang">${a.img?pic(a):`<div class="noimg"><div class="ttl">«${esc(a.t)}»</div><p>${esc(a.y)}</p></div>`}</div><div class="label">
@@ -360,9 +401,11 @@ function planFor(m){const now=Date.now(),P=pool(),budget=m*60;let t=0;const q=[]
  let fresh=P.filter(a=>S.box[a.id]==null);fresh=chrono(fresh.filter(a=>a.img)).concat(fresh.filter(a=>!a.img));
  const nNew=[];for(const a of fresh){if(t+COST.n>budget||nNew.length>=Math.max(2,Math.round(m/5)))break;nNew.push(a);t+=COST.n}
  /* new ones: learn now, test again at the end */
+ const K=knownArtists(),nA=K.length?Math.min(K.length,m>=10?2:1):0;
+ const aqs=shuf(K).sort((x,y)=>(S.aerr[y]||0)-(S.aerr[x]||0)).slice(0,nA).map(n=>{const w=ART.filter(a=>a.a===n&&S.box[a.id]!=null),wi=w.filter(x=>x.img);return{k:'a',n,a:rnd(wi.length?wi:w)}});
  const learn=nNew.map(a=>({k:'n',a})),test=nNew.map(a=>({k:'r',a,t:1}));
- const out=[...learn,...q,...shuf(test)];
- return{q:out,iv:wantIv,due:due.length,nNew:nNew.length,rev:q.length}}
+ const out=[...learn,...q,...aqs,...shuf(test)];
+ return{q:out,iv:wantIv,due:due.length,nNew:nNew.length,rev:q.length,aq:aqs.length}}
 let SS=null;
 function vOggi(){const el=document.getElementById('v-oggi');chips.hidden=!!SS;document.getElementById('how').hidden=!!SS;
  if(SS)return vSess(el);
@@ -378,6 +421,7 @@ function vOggi(){const el=document.getElementById('v-oggi');chips.hidden=!!SS;do
   <ul class="plan">${empty?'<li>Per oggi non c’è niente da ripassare e hai già visto tutte le opere di questi periodi. Prova un’interrogazione o allarga i periodi.</li>':
    `${pl.rev?`<li><b>${pl.rev}</b> ${pl.rev===1?'opera da ripassare':'opere da ripassare'}${pl.due>pl.rev?` (su ${pl.due} in attesa)`:''}</li>`:''}
    ${pl.nNew?`<li><b>${pl.nNew}</b> ${pl.nNew===1?'opera nuova':'opere nuove'} da conoscere</li>`:''}
+   ${pl.aq?`<li><b>${pl.aq}</b> ${pl.aq===1?'domanda':'domande'} sugli artisti che hai incontrato</li>`:''}
    ${pl.iv?'<li><b>1</b> interrogazione su un’opera che conosci meno</li>':''}`}${errList().length?`<li><a href="#ripasso" style="color:#fff">${errList().length} ${errList().length===1?'opera':'opere'} da rivedere nel Ripasso</a></li>`:''}</ul>
   ${empty?'':`<button class="go" id="go">${doneT?'Fai un’altra sessione':'Inizia'}</button>`}
  </div><div class="wall">${imgs.map(a=>`<img src="img/${esc(a.id)}.jpg" alt="">`).join('')}</div></div>`;
@@ -399,8 +443,11 @@ function vSess(el){const {q,i}=SS;
   el.querySelector('#back').onclick=()=>{SS=null;vOggi()};return}
  const it=q[i],a=it.a,pct=(100*i/q.length).toFixed(0);
  const head=`<div class="shead"><span>${i+1} di ${q.length}</span><div class="sbar"><i style="width:${pct}%"></i></div><button class="b alt" id="stop" style="min-height:40px;padding:8px 14px">Interrompi</button></div>`;
+ if(it.k==='a'){it.q=it.q||artQ(it.n);el.innerHTML=head+`<div class="room"><div class="hang">${pic(a)}</div><div class="label">${aqHTML(it.q)}</div></div>`;
+  el.querySelector('#stop').onclick=()=>{if(SS.tot||SS.learned)sessDone();SS=null;vOggi()};
+  aqWire(el,it.q,{onAnswer:ok=>{SS.tot++;if(ok)SS.ok++},go:()=>{SS.i++;vOggi()}});return}
  let lab;
- if(it.k==='n')lab=SS.looked?`<div class="q">Opera nuova · passo 2: il cartellino</div>${labelFull(a)}${traits(a,true)}<p class="stat">Prima della fine della sessione te la mostro senza nome e ti chiedo l'autore.</p><div class="row"><button class="b" id="seen">Vista, avanti</button></div>`:LOOK;
+ if(it.k==='n')lab=SS.looked?`<div class="q">Opera nuova · passo 2: il cartellino</div>${labelFull(a)}${newArtist(a)?bioHTML(a.a,{open:true,title:'Artista nuovo: chi era '+esc(a.a)}):bioHTML(a.a)}${traits(a,true)}<p class="stat">Prima della fine della sessione te la mostro senza nome e ti chiedo l'autore.</p><div class="row"><button class="b" id="seen">Vista, avanti</button></div>`:LOOK;
  else if(!SS.shown){const L=LV(S.box[a.id]??0);lab=`<div class="q">${it.t?'L\u2019hai appena vista':'Ripasso'}</div><h2>${L.h}</h2><p>${L.p}</p><div class="row"><button class="b" id="show">Gira il cartellino</button></div>`}
  else lab=`${labelFull(a)}${traits(a,false)}${GRADE(LV(S.box[a.id]??0).g)}`;
  el.innerHTML=head+`<div class="room"><div class="hang">${pic(a)}</div><div class="label">${lab}</div></div>`;
@@ -483,18 +530,34 @@ function rGrade(g){const a=RP.q[RP.i];RP.tot++;
 let artSel=null;
 function vArtisti(){const el=document.getElementById('v-artisti');const P=pool();
  const names=[...new Set(chrono(P).map(a=>a.a))];
- if(artSel&&names.includes(artSel)){const W=chrono(ART.filter(a=>a.a===artSel)),T=ARTI[artSel]||[];
+ if(artSel&&ART.some(a=>a.a===artSel)){const W=chrono(ART.filter(a=>a.a===artSel)),T=ARTI[artSel]||[];
   const known=W.filter(a=>(S.box[a.id]??-1)>=1).length;
   el.innerHTML=`<div style="margin-bottom:16px"><button class="b alt" id="aback">← Tutti gli artisti</button></div>
   <div class="ahead"><div><h2>${esc(artSel)}</h2><p>${esc([...new Set(W.map(a=>a.p))].join(', '))} · ${W.length} ${W.length===1?'opera':'opere'} nell'atlante${known?` · ne riconosci ${known}`:''}</p></div>
   <div><p style="margin-bottom:10px;color:#fff;font-weight:600">Come riconoscerlo</p><ul>${T.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))">${W.map(a=>`<button class="tile" data-id="${esc(a.id)}"><div class="th">${a.img?`<img loading="lazy" src="img/${esc(a.id)}.jpg" alt="">`:'<em>Guardala su Wikipedia</em>'}</div><b>${esc(a.t)}</b><small>${esc(a.y)} · ${esc(a.l||a.m)}</small></button>`).join('')}</div>
+  ${BIO[artSel]?`<div class="biocard"><div><h3>Chi era</h3>${bioBody(artSel).replace(/<p><b>Perché.*$/s,'')}<p><b>Perché è importante.</b> ${esc(BIO[artSel].i)}</p></div><div><h3>Da ricordare</h3><ul>${BIO[artSel].f.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><p class="stat" style="margin-top:12px">${esc(BIO[artSel].l)}</p></div></div>`:''}
+  <h2 class="grp">Le opere</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))">${W.map(a=>`<button class="tile\" data-id="${esc(a.id)}"><div class="th">${a.img?`<img loading="lazy" src="img/${esc(a.id)}.jpg" alt="">`:'<em>Guardala su Wikipedia</em>'}</div><b>${esc(a.t)}</b><small>${esc(a.y)} · ${esc(a.l||a.m)}</small></button>`).join('')}</div>
   <p class="stat" style="margin-top:20px">Guarda le opere una vicina all'altra e cerca i tratti in comune. Tocca un'opera per il suo cartellino.</p>`;
   el.querySelector('#aback').onclick=()=>{artSel=null;vArtisti();scrollTo(0,0)};
   el.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openDlg(ART.find(a=>a.id===t.dataset.id)));return}
  el.innerHTML=`<p class="stat" style="margin-top:0">In ordine di tempo, da Giotto a oggi. Scegli un artista: vedi le sue opere insieme e i tratti per riconoscerlo anche in quadri che non hai mai visto.</p>
- <div class="alist">${names.map(n=>{const W=chrono(ART.filter(a=>a.a===n)),f=W.find(a=>a.img);return `<button class="ac" data-n="${esc(n)}"><div class="th">${f?`<img loading="lazy" src="img/${esc(f.id)}.jpg" alt="">`:'<em>Immagine su Wikipedia</em>'}</div><b>${esc(n)}</b><small>${esc(W[0].p)} · ${W.length} ${W.length===1?'opera':'opere'}</small></button>`}).join('')}</div>`;
+ <div class="alist">${names.map(acCard).join('')}</div>`;
  el.querySelectorAll('.ac').forEach(b=>b.onclick=()=>{artSel=b.dataset.n;vArtisti();scrollTo(0,0)})}
+
+/* periods */
+function vPeriodi(){const el=document.getElementById('v-periodi');
+ if(perSel&&PER[perSel]){const p=PER[perSel],W=chrono(ART.filter(a=>a.p===perSel)),names=[...new Set(W.map(a=>a.a))],i=PERIODS.indexOf(perSel);
+  el.innerHTML=`<div style="margin-bottom:16px"><button class="b alt" id="pback">← Tutti i periodi</button></div>
+  <div class="ahead"><div><h2>${esc(perSel)}</h2><p><b style="color:#fff">${esc(p.q)}</b></p><p>${esc(p.d)}</p></div><div><p style="color:#f1ede4;font-size:18px">${esc(p.s)}</p></div></div>
+  <div class="pcols"><div><h3>Le idee</h3><ul>${p.i.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h3>Come riconoscerlo</h3><ul>${p.r.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h3>Prima e dopo</h3><p>${esc(p.x)}</p></div></div>
+  <h2 class="grp">Gli artisti di questo periodo</h2><div class="alist">${names.map(acCard).join('')}</div>
+  <div class="row" style="margin-top:24px">${i>0?`<button class="b alt" data-pp="${esc(PERIODS[i-1])}">← ${esc(PERIODS[i-1])}</button>`:''}${i<PERIODS.length-1?`<button class="b" data-pp="${esc(PERIODS[i+1])}">${esc(PERIODS[i+1])} →</button>`:''}</div>`;
+  el.querySelector('#pback').onclick=()=>{perSel=null;vPeriodi();scrollTo(0,0)};
+  el.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{perSel=b.dataset.pp;vPeriodi();scrollTo(0,0)});
+  el.querySelectorAll('.ac').forEach(b=>b.onclick=()=>{artSel=b.dataset.n;location.hash='artisti';scrollTo(0,0)});return}
+ el.innerHTML=`<p class="stat" style="margin-top:0">La storia della pittura in ${PERIODS.length} tappe, in ordine di tempo. Leggile una alla volta: sono la cornice in cui mettere artisti e quadri.</p>
+ <div class="plist">${PERIODS.map(n=>{const p=PER[n]||{},T=shuf(ART.filter(a=>a.p===n&&a.img)).slice(0,3);return `<button class="pc" data-p="${esc(n)}"><span><b>${esc(n)}</b><small>${esc(p.q||'')} · ${esc(p.d||'')}</small><span>${esc(p.s||'')}</span></span><span class="th3">${T.map(a=>`<img loading="lazy" src="img/${esc(a.id)}.jpg" alt="">`).join('')}</span></button>`}).join('')}</div>`;
+ el.querySelectorAll('.pc').forEach(b=>b.onclick=()=>{perSel=b.dataset.p;vPeriodi();scrollTo(0,0)})}
 
 /* gallery */
 const lvC=b=>b==null?'var(--line)':b>=3?'var(--ok)':'var(--gilt)';
@@ -503,7 +566,7 @@ function vGalleria(){const el=document.getElementById('v-galleria');const P=pool
   `<button class="tile" data-id="${esc(a.id)}"><div class="th">${a.img?`<img loading="lazy" src="img/${esc(a.id)}.jpg" alt="">`:'<em>Guardala su Wikipedia</em>'}</div><b>${esc(a.t)}</b><small><span class="lv" style="background:${lvC(S.box[a.id])}"></span>${esc(a.a)} · ${esc(a.y)}</small></button>`).join('')}</div>`).join('');
  el.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openDlg(ART.find(a=>a.id===t.dataset.id)))}
 const dlg=document.getElementById('dlg');
-function openDlg(a){dlg.innerHTML=`<div class="dlg"><div class="hang" style="background:var(--wall)">${pic(a)}</div><div class="label">${labelFull(a)}<div class="row"><button class="b" id="dlgiv">Interrogami su quest’opera</button></div></div></div><button class="x" aria-label="Chiudi">×</button>`;
+function openDlg(a){dlg.innerHTML=`<div class="dlg"><div class="hang" style="background:var(--wall)">${pic(a)}</div><div class="label">${labelFull(a)}${bioHTML(a.a)}<div class="row"><button class="b" id="dlgiv">Interrogami su quest’opera</button></div></div></div><button class="x" aria-label="Chiudi">×</button>`;
  dlg.querySelector('#dlgiv').onclick=()=>{ivPick=a;dlg.close();if(location.hash==='#interrogazione')render();else location.hash='interrogazione'};
  dlg.querySelector('.x').onclick=()=>dlg.close();dlg.showModal()}
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
@@ -523,12 +586,12 @@ function vProgressi(){const el=document.getElementById('v-progressi');
   if(e.target.dataset.c){S.box={};S.due={};S.q={ok:0,tot:0,streak:0,best:0};S.f={};S.iv={};S.days=[];S.log={};S.err={};save();vProgressi()}
   else{e.target.dataset.c=1;e.target.textContent='Sicuro? Clicca di nuovo';}}}
 
-const V={oggi:vOggi,ripasso:vRipasso,studia:vStudia,quiz:vQuiz,interrogazione:vInterrogazione,artisti:vArtisti,galleria:vGalleria,progressi:vProgressi};
+const V={oggi:vOggi,ripasso:vRipasso,studia:vStudia,quiz:vQuiz,interrogazione:vInterrogazione,periodi:vPeriodi,artisti:vArtisti,galleria:vGalleria,progressi:vProgressi};
 const curV=()=>{const h=(location.hash||'#oggi').slice(1);return V[h]?h:'oggi'};
 function render(){const v=curV();
  for(const k in V)document.getElementById('v-'+k).hidden=k!==v;
  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
- chips.hidden=v==='progressi'||(v==='oggi'&&!!SS);document.getElementById('how').hidden=!(v==='studia'||v==='oggi');V[v]()}
+ chips.hidden=v==='progressi'||v==='periodi'||(v==='oggi'&&!!SS);document.getElementById('how').hidden=!(v==='studia'||v==='oggi');V[v]()}
 addEventListener('hashchange',render);
 addEventListener('keydown',e=>{if(dlg.open||/INPUT|SELECT/.test(e.target.tagName))return;
  const v=curV();
