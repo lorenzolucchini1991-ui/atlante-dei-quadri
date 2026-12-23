@@ -22,6 +22,10 @@ SCELTI = {
  'klimt-giuditta': 'Gustav Klimt 039.jpg',
 }
 SCELTI.update(fonti.get('_scelti', {}))
+# Ricerche su Commons da usare al posto della pagina di Wikipedia
+CERCA = {'fattori-rotonda': 'Fattori Rotonda Palmieri'}
+CERCA.update(fonti.get('_cerca', {}))
+FOTO = ('.jpg', '.jpeg', '.png', '.tif', '.tiff')
 
 def get(url, tries=8):
     for k in range(tries):
@@ -47,6 +51,13 @@ def da_titolo(t):
     pg = (d.get('query') or {}).get('pages') or []
     return pg[0].get('pageimage') if pg else None
 
+def cerca_commons(q):
+    d = api('commons.wikimedia.org', action='query', list='search', srnamespace=6, srsearch=q, srlimit=10)
+    for r in (d.get('query') or {}).get('search') or []:
+        t = r['title'].split(':', 1)[1]
+        if t.lower().endswith(FOTO): return t
+    return None
+
 def url_file(name):
     d = api('commons.wikimedia.org', action='query', titles='File:' + name, prop='imageinfo', iiprop='url|size', iiurlwidth=1600)
     pg = (d.get('query') or {}).get('pages') or []
@@ -59,12 +70,16 @@ def url_file(name):
 
 nuove = 0
 for p in P:
+    if p[0] in fonti and p[0] not in SCELTI and p[0] not in CERCA and not fonti[p[0]].lower().endswith(FOTO):
+        fonti.pop(p[0])
     i, titolo = p[0], p[1]
     if i.startswith('picasso'): continue  # opere ancora protette da diritto d'autore
     if os.path.exists(os.path.join(ROOT, 'img', i + '.jpg')) and os.path.exists(os.path.join(ROOT, 'img', 'hd', i + '.jpg')):
         continue
-    name = SCELTI.get(i) or da_titolo(titolo)
+    name = SCELTI.get(i) or (cerca_commons(CERCA[i]) if i in CERCA else da_titolo(titolo))
     time.sleep(3)
+    if not name or not name.lower().endswith(FOTO):
+        name = cerca_commons(titolo + ' ' + p[3]); time.sleep(3)
     if not name: print('NESSUNA IMMAGINE', i, flush=True); continue
     u = url_file(name); time.sleep(3)
     if not u: print('FILE NON TROVATO', i, name, flush=True); continue
