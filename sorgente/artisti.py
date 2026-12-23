@@ -54,4 +54,11 @@ A = {
 "Umberto Boccioni": ["Futurismo: tutto in movimento e velocità", "Forme che si compenetrano e vibrano", "La città moderna, cavalli, macchine"],
 "Vasilij Kandinskij": ["Astrattismo: niente oggetti riconoscibili", "Cerchi, linee, triangoli come note musicali", "Colori vivaci su fondo chiaro"],
 "Piet Mondrian": ["Solo linee nere verticali e orizzontali", "Rettangoli dei tre colori primari: rosso, blu, giallo", "Bianco e geometria perfetta"],
+'Beato Angelico': ['Colori chiari e luminosi, azzurri e rosa, con molto oro', 'Figure dolci e serene, senza drammi', 'Architetture rinascimentali eleganti e ordinate'],
+'Giuseppe Arcimboldo': ['Volti composti da frutta, fiori, pesci o oggetti', 'Da lontano un ritratto, da vicino una natura morta', 'Ogni elemento dipinto con precisione da naturalista'],
+'El Greco': ['Figure lunghissime e allungate, quasi fiammeggianti', 'Colori freddi e acidi: verdi, gialli, grigi argentati', "Cieli tempestosi e un'atmosfera mistica"],
+'Pieter Paul Rubens': ['Corpi robusti e carnosi, pieni di movimento', 'Composizioni in diagonale, con tante figure che si muovono insieme', 'Colori caldi e luminosi, pelle rosata'],
+'Antoine Watteau': ['Coppie eleganti in abiti di seta, in parchi e giardini', "Atmosfera sognante e un po' malinconica", 'Pennellate leggere, alberi e cieli sfumati'],
+'John Singer Sargent': ["Ritratti eleganti dell'alta società", 'Pennellate veloci e sicure, specie su tessuti e abiti', 'Forte contrasto tra pelle chiara e fondi scuri'],
+'Giovanni Fattori': ['Macchie di colore piatte accostate, senza contorni sfumati', 'Luce forte del sole toscano, ombre nette', 'Soldati, contadini, buoi e paesaggi della Maremma e di Livorno'],
 }
